@@ -1,0 +1,38 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Android build outputs
+**/build/
+
+# Firebase and local secrets
+.env
+.env.*
+*.jks
+*.keystore
+*service-account*.json
+*adminsdk*.json
+
+# Node.js dependencies
+node_modules/
+
+# Debug logs
+npm-debug.log*
+
+/.idea/

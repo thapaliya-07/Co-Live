@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function member(householdId) {
+      return signedIn() && exists(/databases/$(database)/documents/households/$(householdId)/members/$(request.auth.uid));
+    }
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      // Membership pointers are maintained exclusively by trusted callable functions.
+      allow list, write: if false;
+    }
+    match /households/{householdId} {
+      allow get: if member(householdId);
+      allow list, write: if false;
+      match /members/{uid} {
+        allow read: if member(householdId);
+        allow write: if false;
+      }
+    }
+    // Invite resolution is server-only: clients cannot enumerate or probe this collection.
+    match /householdInvites/{inviteCode} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

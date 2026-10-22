@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function housePath(hid) { return /databases/$(database)/documents/households/$(hid); }
+    function memberPath(hid, uid) { return /databases/$(database)/documents/households/$(hid)/members/$(uid); }
+    function invitePath(code) { return /databases/$(database)/documents/householdInvites/$(code); }
+    function codeValid(code) { return code is string && code.matches('^[A-F0-9]{64}$'); }
+    function idValid(id) { return id is string && id.matches('^[A-Za-z0-9]{20}$'); }
+    function midValid(mid) { return mid is string && mid.matches('^[a-f0-9-]{36}$'); }
+    function freeUser() {
+      return !exists(userPath(request.auth.uid))
+        || get(userPath(request.auth.uid)).data.householdId == null;
+    }
+    function linkedAfter(hid, mid) {
+      let u = getAfter(userPath(request.auth.uid)).data;
+      return u.uid == request.auth.uid && u.householdId == hid && u.membershipId == mid;
+    }
+    function member(hid) {
+      return signedIn() && exists(memberPath(hid, request.auth.uid))
+        && get(userPath(request.auth.uid)).data.householdId == hid
+        && get(userPath(request.auth.uid)).data.membershipId
+          == get(memberPath(hid, request.auth.uid)).data.membershipId;
+    }
+    function admin(hid) {
+      return member(hid) && get(housePath(hid)).data.adminUid == request.auth.uid;
+    }
+    function userShape(d) {
+      return d.keys().hasAll(['uid', 'householdId', 'membershipId', 'updatedAt'])
+        && d.keys().hasOnly(['uid', 'householdId', 'membershipId', 'updatedAt'])
+        && d.uid == request.auth.uid && d.updatedAt == request.time;
+    }
+    function attachUser(d) {
+      let m = getAfter(memberPath(d.householdId, request.auth.uid)).data;
+      return idValid(d.householdId) && midValid(d.membershipId) && freeUser()
+        && m.uid == request.auth.uid && m.membershipId == d.membershipId;
+    }
+    function detachUser(d) {
+      let old = resource.data;
+      let m = get(memberPath(old.householdId, request.auth.uid)).data;
+      return d.householdId == null && d.membershipId == null
+        && old.householdId != null && m.membershipId == old.membershipId
+        && !existsAfter(memberPath(old.householdId, request.auth.uid))
+        && get(housePath(old.householdId)).data.adminUid != request.auth.uid
+        && getAfter(housePath(old.householdId)).data.adminUid != request.auth.uid;
+    }
+    match /users/{uid} {
+      allow get: if signedIn() && uid == request.auth.uid;
+      allow list, delete: if false;
+      allow create: if signedIn() && uid == request.auth.uid
+        && userShape(request.resource.data) && attachUser(request.resource.data);
+      allow update: if signedIn() && uid == request.auth.uid
+        && userShape(request.resource.data)
+        && (attachUser(request.resource.data) || detachUser(request.resource.data));
+    }
+    function houseShape(d) {
+      return d.keys().hasAll(['name', 'address', 'creatorUid', 'adminUid', 'inviteCode', 'createdDate'])
+        && d.keys().hasOnly(['name', 'address', 'creatorUid', 'adminUid', 'inviteCode', 'createdDate'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.address is string && d.address.size() > 0 && d.address.size() <= 300
+        && codeValid(d.inviteCode);
+    }
+    function transferAdmin(hid) {
+      let next = request.resource.data.adminUid;
+      let target = get(memberPath(hid, next)).data;
+      let targetAfter = getAfter(memberPath(hid, next)).data;
+      let pointer = getAfter(userPath(next)).data;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminUid'])
+        && next is string && next != request.auth.uid
+        && target.uid == next && targetAfter == target
+        && pointer.householdId == hid && pointer.membershipId == target.membershipId
+        && getAfter(memberPath(hid, request.auth.uid)).data
+          == get(memberPath(hid, request.auth.uid)).data;
+    }
+    function rotateInvite(hid) {
+      let code = request.resource.data.inviteCode;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteCode'])
+        && codeValid(code) && code != resource.data.inviteCode
+        && !exists(invitePath(code))
+        && getAfter(invitePath(code)).data.householdId == hid
+        && getAfter(invitePath(code)).data.active == true
+        && getAfter(invitePath(resource.data.inviteCode)).data.active == false;
+    }
+    match /households/{hid} {
+      allow get: if member(hid);
+      allow list, delete: if false;
+      allow create: if signedIn() && idValid(hid) && freeUser()
+        && houseShape(request.resource.data)
+        && request.resource.data.creatorUid == request.auth.uid
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.createdDate == request.time
+        && linkedAfter(hid, getAfter(memberPath(hid, request.auth.uid)).data.membershipId)
+        && getAfter(memberPath(hid, request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(invitePath(request.resource.data.inviteCode)).data.householdId == hid;
+      allow update: if admin(hid) && houseShape(request.resource.data)
+        && (transferAdmin(hid) || rotateInvite(hid));
+      match /members/{uid} {
+        // Own point reads include absence checks; no access to other households' lists.
+        allow get: if signedIn() && (uid == request.auth.uid || member(hid));
+        allow list: if member(hid);
+        allow update: if false;
+        allow create: if signedIn() && uid == request.auth.uid && freeUser()
+          && request.resource.data.keys().hasAll(['uid', 'email', 'membershipId', 'joinDate', 'inviteCode'])
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'membershipId', 'joinDate', 'inviteCode'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.email == request.auth.token.email
+          && midValid(request.resource.data.membershipId)
+          && request.resource.data.joinDate == request.time
+          && codeValid(request.resource.data.inviteCode)
+          && linkedAfter(hid, request.resource.data.membershipId)
+          && getAfter(housePath(hid)).data.inviteCode == request.resource.data.inviteCode
+          && getAfter(invitePath(request.resource.data.inviteCode)).data.householdId == hid
+          && getAfter(invitePath(request.resource.data.inviteCode)).data.active == true
+          && ((!exists(housePath(hid))
+              && getAfter(housePath(hid)).data.creatorUid == request.auth.uid
+              && getAfter(housePath(hid)).data.adminUid == request.auth.uid)
+            || (exists(housePath(hid))
+              && get(invitePath(request.resource.data.inviteCode)).data.householdId == hid
+              && get(invitePath(request.resource.data.inviteCode)).data.active == true));
+        allow delete: if signedIn() && uid == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && get(userPath(uid)).data.householdId == hid
+          && get(userPath(uid)).data.membershipId == resource.data.membershipId
+          && getAfter(userPath(uid)).data.householdId == null
+          && getAfter(userPath(uid)).data.membershipId == null
+          && get(housePath(hid)).data.adminUid != uid
+          && getAfter(housePath(hid)).data.adminUid != uid;
+      }
+    }
+    match /householdInvites/{code} {
+      // Authenticated bearer lookup only; no query, even one filtered to a document ID.
+      allow get: if signedIn() && codeValid(code);
+      allow list, delete: if false;
+      allow create: if signedIn() && codeValid(code)
+        && request.resource.data.keys().hasAll(['householdId', 'createdDate', 'active'])
+        && request.resource.data.keys().hasOnly(['householdId', 'createdDate', 'active'])
+        && request.resource.data.active == true
+        && idValid(request.resource.data.householdId)
+        && request.resource.data.createdDate == request.time
+        && getAfter(housePath(request.resource.data.householdId)).data.inviteCode == code
+        && getAfter(housePath(request.resource.data.householdId)).data.adminUid == request.auth.uid
+        && ((!exists(housePath(request.resource.data.householdId))
+              && getAfter(housePath(request.resource.data.householdId)).data.creatorUid == request.auth.uid)
+          || (admin(request.resource.data.householdId)
+              && getAfter(invitePath(get(housePath(request.resource.data.householdId)).data.inviteCode)).data.active == false));
+      // Retired tokens are permanent tombstones: never delete or reactivate a code.
+      allow update: if signedIn() && admin(resource.data.householdId)
+        && resource.data.active == true && request.resource.data.active == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+        && getAfter(housePath(resource.data.householdId)).data.inviteCode != code
+        && getAfter(invitePath(getAfter(housePath(resource.data.householdId)).data.inviteCode)).data.householdId
+          == resource.data.householdId
+        && getAfter(invitePath(getAfter(housePath(resource.data.householdId)).data.inviteCode)).data.active == true;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

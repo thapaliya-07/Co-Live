@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1074051653482",
+    "project_id": "co-live-9cf7d",
+    "storage_bucket": "co-live-9cf7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1074051653482:android:238a7e9fc7b96606574f13",
+        "android_client_info": {
+          "package_name": "com.yatrasetu.demo1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMpkfycNdmnp4ttG56kcZ3P-ofoyJT0uM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
