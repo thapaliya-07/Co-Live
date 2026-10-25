@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colive_primary">#9AD4C0</color>
+    <color name="colive_on_primary">#00382D</color>
+    <color name="colive_primary_container">#135143</color>
+    <color name="colive_on_primary_container">#B6F0DC</color>
+    <color name="colive_secondary">#B2CCBF</color>
+    <color name="colive_on_secondary">#1E352C</color>
+    <color name="colive_secondary_container">#344C42</color>
+    <color name="colive_on_secondary_container">#CEE9DB</color>
+    <color name="colive_tertiary">#A7CCDF</color>
+    <color name="colive_on_tertiary">#0B3544</color>
+    <color name="colive_tertiary_container">#264B5C</color>
+    <color name="colive_on_tertiary_container">#C3E8FC</color>
+    <color name="colive_error">#FFB4AB</color>
+    <color name="colive_on_error">#690005</color>
+    <color name="colive_error_container">#93000A</color>
+    <color name="colive_on_error_container">#FFDAD6</color>
+    <color name="colive_surface">#0F1512</color>
+    <color name="colive_on_surface">#DEE4DF</color>
+    <color name="colive_surface_variant">#3F4945</color>
+    <color name="colive_on_surface_variant">#BFC9C3</color>
+    <color name="colive_surface_container_lowest">#0A0F0D</color>
+    <color name="colive_surface_container_low">#171D1A</color>
+    <color name="colive_surface_container">#1B211E</color>
+    <color name="colive_surface_container_high">#252B28</color>
+    <color name="colive_surface_container_highest">#303633</color>
+    <color name="colive_outline">#89938E</color>
+    <color name="colive_outline_variant">#3F4945</color>
+    <color name="colive_inverse_surface">#DEE4DF</color>
+    <color name="colive_inverse_on_surface">#2C322F</color>
+    <color name="colive_inverse_primary">#2F6F5E</color>
+
+    <color name="avatar_1">#2F4A3E</color>
+    <color name="avatar_2">#2E3D52</color>
+    <color name="avatar_3">#4E3B2E</color>
+    <color name="avatar_4">#3E3450</color>
+    <color name="avatar_5">#4C4325</color>
+    <color name="avatar_ink">#E8F0EB</color>
+</resources>

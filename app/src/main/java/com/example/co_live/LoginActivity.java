@@ -49,11 +49,9 @@ public class LoginActivity extends AuthActivity {
             valid = false;
         }
         String password = text(R.id.passwordInput);
+        // Length rules belong to sign-up; Firebase decides whether an existing password is right.
         if (password.isEmpty()) {
             passwordLayout.setError(getString(R.string.error_required));
-            valid = false;
-        } else if (password.length() < 8) {
-            passwordLayout.setError(getString(R.string.error_password_length));
             valid = false;
         }
         if (valid) {

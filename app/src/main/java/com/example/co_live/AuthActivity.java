@@ -8,9 +8,15 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.*;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Shared request UI and lifecycle handling for authentication forms. */
 public abstract class AuthActivity extends AppCompatActivity {
@@ -40,12 +46,35 @@ public abstract class AuthActivity extends AppCompatActivity {
     }
 
     protected void submitAuthentication(String email, String password, boolean register) {
+        submitAuthentication(email, password, register, null, null);
+    }
+
+    /** Registration also saves the name and phone so roommates see a real name, not an email. */
+    protected void submitAuthentication(String email, String password, boolean register,
+            String fullName, String phone) {
         if (isSubmitting()) return;
         ((TextView) findViewById(R.id.authError)).setText("");
         setLoading(true);
-        state.request = register ? auth.createUserWithEmailAndPassword(email, password)
+        state.request = register
+                ? auth.createUserWithEmailAndPassword(email, password)
+                        .onSuccessTask(result -> saveProfile(result, fullName, phone))
                 : auth.signInWithEmailAndPassword(email, password);
         observe(state.request);
+    }
+
+    private Task<AuthResult> saveProfile(AuthResult result, String fullName, String phone) {
+        FirebaseUser user = result.getUser();
+        if (user == null || fullName == null) return Tasks.forResult(result);
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("uid", user.getUid());
+        profile.put("displayName", fullName);
+        profile.put("phone", phone);
+        profile.put("updatedAt", FieldValue.serverTimestamp());
+        Task<Void> name = user.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(fullName).build());
+        Task<Void> saved = FirebaseFirestore.getInstance().collection("users").document(user.getUid())
+                .set(profile, SetOptions.merge());
+        // The account exists either way; a failed profile save must not look like a failed sign-up.
+        return Tasks.whenAll(name, saved).continueWith(ignored -> result);
     }
 
     private void observe(Task<AuthResult> request) {
@@ -95,7 +124,7 @@ public abstract class AuthActivity extends AppCompatActivity {
     }
 
     private void openDashboard() {
-        startActivity(new Intent(this, DashboardActivity.class)
+        startActivity(new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }

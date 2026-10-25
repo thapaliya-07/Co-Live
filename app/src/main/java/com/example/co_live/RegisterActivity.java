@@ -48,6 +48,9 @@ public class RegisterActivity extends AuthActivity {
         if (text(R.id.fullNameInput).trim().isEmpty()) {
             fullNameLayout.setError(getString(R.string.error_required));
             valid = false;
+        } else if (text(R.id.fullNameInput).trim().length() > 60) {
+            fullNameLayout.setError(getString(R.string.error_name_length));
+            valid = false;
         }
         if (text(R.id.phoneInput).trim().isEmpty()) {
             phoneLayout.setError(getString(R.string.error_required));
@@ -81,7 +84,8 @@ public class RegisterActivity extends AuthActivity {
             valid = false;
         }
         if (valid) {
-            submitAuthentication(email, password, true);
+            submitAuthentication(email, password, true,
+                    text(R.id.fullNameInput).trim(), text(R.id.phoneInput).trim());
         }
     }
 

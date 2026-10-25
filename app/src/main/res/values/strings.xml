@@ -1,16 +1,16 @@
 <resources>
     <string name="app_name">Co-Live</string>
-    <string name="login_subtitle">Welcome back. Manage shared living together.</string>
-    <string name="register_subtitle">Create your CO-LIVE account</string>
+    <string name="login_subtitle">Shared living, made calm. Log in to see what\'s up at home.</string>
+    <string name="register_subtitle">Set up your account in a minute. Your roommates will see your name.</string>
     <string name="full_name">Full name</string>
     <string name="email">Email</string>
     <string name="phone">Phone number</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
-    <string name="login">Login</string>
+    <string name="login">Log in</string>
     <string name="register">Register</string>
-    <string name="create_account">Create Account</string>
-    <string name="back_to_login">Back to Login</string>
+    <string name="create_account">New here? Create an account</string>
+    <string name="back_to_login">I already have an account</string>
     <string name="error_required">This field is required</string>
     <string name="error_email">Enter a valid email address</string>
     <string name="error_password_length">Password must contain at least 8 characters</string>
@@ -25,8 +25,7 @@
     <string name="auth_error_unavailable">Email/password authentication is unavailable. Contact support.</string>
     <string name="auth_error_credentials">Unable to sign in. Check your email and password.</string>
     <string name="auth_error_generic">Authentication failed. Please try again.</string>
-    <string name="dashboard_welcome">Welcome, %1$s</string>
-    <string name="logout">Logout</string>
+        <string name="logout">Log out</string>
     <string name="my_household">My Household</string>
     <string name="create_household">Create Household</string>
     <string name="join_household">Join Household</string>
@@ -37,11 +36,11 @@
     <string name="household_invite_code">Invite code</string>
     <string name="household_back">Back</string>
     <string name="household_refresh">Refresh</string>
-    <string name="household_none">Create a household or join one with an invite code.</string>
-    <string name="household_loading">Loading householdΓÇª</string>
+    <string name="household_none">Create a household, or join one with the code a roommate shared.</string>
+    <string name="household_loading">Loading household…</string>
     <string name="household_name_error">Enter a household name (up to 100 characters).</string>
     <string name="household_address_error">Enter an address (up to 300 characters).</string>
-    <string name="household_code_error">Enter the full 64-character invite code.</string>
+    <string name="household_code_error">Enter the 8-character invite code, like K7QM-3XPA.</string>
     <string name="household_error">Unable to complete this request. Please try again or contact support.</string>
     <string name="household_already_member">You already belong to a household. Refresh My Household to view it.</string>
     <string name="household_not_found">This invite code is invalid or has been revoked.</string>
@@ -50,13 +49,13 @@
     <string name="household_invalid_input">Check the household name, address, or invite code and try again.</string>
     <string name="household_integrity_error">Household membership needs administrator attention. Contact support.</string>
     <string name="household_read_error">Unable to load household data. Check your connection or access permissions, then refresh.</string>
-    <string name="household_syncing">Synchronizing household membershipΓÇª Connect to the internet if this takes longer than expected.</string>
+    <string name="household_syncing">Synchronizing household membership… Connect to the internet if this takes longer than expected.</string>
     <string name="household_access_denied">Household access was denied. Refresh your membership or contact support to check permissions.</string>
     <string name="household_details">Name: %1$s\n\nAddress: %2$s\n\nInvite code: %3$s\n\nStatus: %4$s\n\nMembers: %5$d</string>
     <string name="household_members">Members</string>
     <string name="household_role_admin">Admin</string>
     <string name="household_role_member">Member</string>
-    <string name="household_share_message">Join my CO-LIVE household with this invite code: %1$s</string>
+    <string name="household_share_message">Join my home on Co-Live! Open the app, tap Join household and enter this code: %1$s</string>
     <string name="household_leave_confirmation">Leave this household? You will lose access to its details and member list.</string>
     <string name="household_admin_leave_notice">Admins must transfer admin rights to another existing member before leaving. A sole admin cannot leave or archive the household in this version.</string>
     <string name="household_action_changed">Your membership changed or this action requires admin transfer. Refresh before trying again.</string>
@@ -68,4 +67,128 @@
     <string name="household_status_active">Active</string>
     <string name="household_status_waiting">Waiting for Members</string>
     <string name="household_cached_notice">Showing cached or pending data. Member count and status may change when connected.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_chores">Chores</string>
+    <string name="nav_roommates">Roommates</string>
+    <string name="nav_bills">Bills</string>
+
+    <!-- Shared -->
+    <string name="loading">Loading…</string>
+    <string name="try_again">Try again</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="saving">Saving…</string>
+    <string name="see_all">See all</string>
+    <string name="offline_short">offline, will sync</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_offline">You seem to be offline. Try again once you\'re connected.</string>
+    <string name="error_not_allowed">You can\'t do that in this household.</string>
+    <string name="error_changed">Something changed on another phone. Have a look and try again.</string>
+    <string name="error_name_length">Keep your name under 60 characters</string>
+    <string name="set_up_household">Set up your home</string>
+    <string name="manage_household">Manage</string>
+    <string name="profile">Your profile</string>
+    <string name="profile_signed_in_as">Signed in as %1$s</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="home_greeting_name">%1$s, %2$s</string>
+    <string name="home_setup_title">Welcome to Co-Live</string>
+    <string name="home_setup_body">Create your home or join one with a roommate\'s code.</string>
+    <string name="home_up_next">Up next for you</string>
+    <string name="home_nothing_due">Nothing on your plate. Enjoy the calm.</string>
+    <string name="stat_your_points">your chore points</string>
+    <string name="stat_household_open">open chores at home</string>
+
+    <!-- Empty and error states -->
+    <string name="empty_no_household_title">No home yet</string>
+    <string name="empty_no_household_body">Create a household or join one with an invite code to start sharing chores.</string>
+    <string name="empty_error_title">Couldn\'t load your home</string>
+    <string name="empty_error_body">Check your connection and try again.</string>
+    <string name="empty_chores_title">No chores yet</string>
+    <string name="empty_chores_body">Add the first one. Co-Live gives it to whoever has done the least so far.</string>
+    <string name="empty_mine_title">You\'re all caught up</string>
+    <string name="empty_mine_body">Nothing is assigned to you right now. Check All to see what others are doing.</string>
+    <string name="empty_done_title">Nothing finished yet</string>
+    <string name="empty_done_body">Finished chores show up here with the points they earned.</string>
+
+    <!-- Chores -->
+    <string name="add_chore">Add chore</string>
+    <string name="add_chore_hint">We\'ll give it to the roommate with the fewest points, so it stays fair.</string>
+    <string name="save_chore">Save chore</string>
+    <string name="chore_title">What needs doing?</string>
+    <string name="chore_title_error">Give the chore a name (up to 80 characters).</string>
+    <string name="chore_description">Notes (optional)</string>
+    <string name="chore_due">Due</string>
+    <string name="chore_repeat">Repeats</string>
+    <string name="chore_effort">Effort: %1$s</string>
+    <string name="chore_effort_description">Effort points, from 1 for quick to 5 for big jobs</string>
+    <string name="frequency_once">Once</string>
+    <string name="frequency_daily">Daily</string>
+    <string name="frequency_weekly">Weekly</string>
+    <string name="frequency_monthly">Monthly</string>
+    <string name="filter_mine">Mine</string>
+    <string name="filter_all">All open</string>
+    <string name="filter_done">Done</string>
+    <string name="due_overdue">Overdue</string>
+    <string name="due_today">Due today</string>
+    <string name="due_tomorrow">Due tomorrow</string>
+    <string name="due_on">Due %1$s</string>
+    <string name="chore_done">Done</string>
+    <string name="chore_you">You</string>
+    <string name="chore_up_for_grabs">Up for grabs</string>
+    <string name="chore_up_for_grabs_long">Nobody has this yet. Anyone can take it.</string>
+    <string name="chore_assigned_to">%1$s will take care of this</string>
+    <string name="chore_meta">%1$s · %2$s</string>
+    <string name="chore_mark_done">Mark %1$s as done</string>
+    <string name="chore_completed">Nice work! %1$s earned.</string>
+    <string name="chore_claimed">It\'s yours. Thanks for pitching in!</string>
+    <string name="chore_deleted">Chore deleted</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="take_it">I\'ll take it</string>
+    <string name="delete_chore">Delete chore</string>
+    <string name="delete_chore_title">Delete this chore?</string>
+    <string name="delete_chore_message">\"%1$s\" will be removed for everyone.</string>
+    <plurals name="points">
+        <item quantity="one">%d pt</item>
+        <item quantity="other">%d pts</item>
+    </plurals>
+    <plurals name="chores_subtitle">
+        <item quantity="one">You have %d open chore</item>
+        <item quantity="other">You have %d open chores</item>
+    </plurals>
+    <plurals name="open_chores">
+        <item quantity="one">%d open chore</item>
+        <item quantity="other">%d open chores</item>
+    </plurals>
+
+    <!-- Roommates -->
+    <string name="invite_card_title">Invite a roommate</string>
+    <string name="invite_card_body">Share this code. It works until you replace it.</string>
+    <string name="invite_card_member">Ask your household admin for the invite code.</string>
+    <string name="roommates_points_title">Chore points</string>
+    <string name="roommate_you">%1$s (you)</string>
+    <string name="roommate_joined">%1$s · joined %2$s</string>
+    <string name="roommate_summary">%1$s, %2$s, %3$s</string>
+    <string name="roommate_open_chores">Open chores</string>
+    <string name="roommate_no_chores">Nothing open right now.</string>
+    <string name="stat_chore_points">chore points</string>
+    <string name="stat_open_chores">open chores</string>
+    <string name="stat_balance">balance</string>
+    <plurals name="roommate_count">
+        <item quantity="one">%d roommate</item>
+        <item quantity="other">%d roommates</item>
+    </plurals>
+    <plurals name="roommates_subtitle">
+        <item quantity="one">%1$s · %2$d person</item>
+        <item quantity="other">%1$s · %2$d people</item>
+    </plurals>
+
+    <!-- Bills (placeholder for the Payment and Billing component) -->
+    <string name="bills_coming_title">Bills are on the way</string>
+    <string name="bills_coming_body">Splitting bills and tracking who owes whom will live here.</string>
 </resources>

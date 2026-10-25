@@ -16,7 +16,7 @@
             android:layout_marginBottom="24dp"
             android:text="@string/my_household"
             android:textColor="?attr/colorPrimary"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium" />
+            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
         <TextView
             android:id="@+id/householdLoading"
             android:layout_width="match_parent"
@@ -41,7 +41,7 @@
             android:text="@string/create_household" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/joinHouseholdButton"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.CoLive.Button.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
@@ -58,19 +58,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textIsSelectable="true"
-                android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/household_members"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+                android:textAppearance="?attr/textAppearanceTitleMedium" />
             <TextView
                 android:id="@+id/householdMembers"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="12dp"
-                android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/shareInviteButton"
             android:layout_width="match_parent"
@@ -105,7 +106,7 @@
             android:visibility="gone" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/leaveHouseholdButton"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.CoLive.Button.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
@@ -113,7 +114,7 @@
         </LinearLayout>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/householdRetry"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.CoLive.Button.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
@@ -129,13 +130,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginVertical="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
             android:indeterminate="true"
             android:contentDescription="@string/household_loading"
             android:visibility="gone" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/householdBack"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.CoLive.Button.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"

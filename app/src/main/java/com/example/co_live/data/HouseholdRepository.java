@@ -13,12 +13,11 @@ import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
 import java.security.SecureRandom;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Spark client. Every write is additionally authorized by firestore.spark.rules. */
+/** Spark client. Every write is additionally authorized by firestore.rules at the repo root. */
 public class HouseholdRepository {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -66,8 +65,8 @@ public class HouseholdRepository {
     public Task<Void> join(String suppliedCode) {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) return signedOut();
-        String code = suppliedCode.trim().toUpperCase(Locale.ROOT);
-        if (!code.matches("[A-F0-9]{64}")) {
+        String code = InviteCodes.normalize(suppliedCode);
+        if (!InviteCodes.isValid(code)) {
             return Tasks.forException(error("Invalid invite code.", FirebaseFirestoreException.Code.INVALID_ARGUMENT));
         }
         DocumentReference profile = db.collection("users").document(user.getUid());
@@ -200,6 +199,8 @@ public class HouseholdRepository {
         Map<String, Object> data = new HashMap<>();
         data.put("uid", user.getUid());
         data.put("email", user.getEmail());
+        data.put("displayName", user.getDisplayName());
+        data.put("chorePoints", 0);
         data.put("membershipId", mid);
         data.put("inviteCode", code);
         data.put("joinDate", FieldValue.serverTimestamp());
@@ -215,14 +216,7 @@ public class HouseholdRepository {
     }
 
     private static String newCode() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        char[] hex = "0123456789ABCDEF".toCharArray();
-        StringBuilder result = new StringBuilder(64);
-        for (byte value : bytes) {
-            result.append(hex[(value & 255) >>> 4]).append(hex[value & 15]);
-        }
-        return result.toString();
+        return InviteCodes.generate(RANDOM);
     }
 
     private static Task<Void> signedOut() {

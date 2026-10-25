@@ -1,0 +1,257 @@
+rules_version = '2';
+
+// Co-Live security rules. Deploy with: firebase deploy --only firestore:rules
+// Every client write in HouseholdRepository and ChoreRepository is checked here too, so a
+// modified app cannot read another household, join without a live invite or award itself points.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function housePath(hid) {
+      return /databases/$(database)/documents/households/$(hid);
+    }
+
+    function memberPath(hid, uid) {
+      return /databases/$(database)/documents/households/$(hid)/members/$(uid);
+    }
+
+    function invitePath(code) {
+      return /databases/$(database)/documents/householdInvites/$(code);
+    }
+
+    function chorePath(hid, cid) {
+      return /databases/$(database)/documents/households/$(hid)/chores/$(cid);
+    }
+
+    function isMember(hid) {
+      return signedIn() && exists(memberPath(hid, me()));
+    }
+
+    function isAdmin(hid) {
+      return isMember(hid) && get(housePath(hid)).data.adminUid == me();
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function validCode(code) {
+      return code is string && code.matches('^([2-9A-HJKMNP-Z]{8}|[A-F0-9]{64})$');
+    }
+
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function optionalText(data, key, max) {
+      return !(key in data) || data[key] == null || text(data[key], 0, max);
+    }
+
+    // ---------- users/{uid}: private profile and household pointer ----------
+
+    function oldValue(key) {
+      return resource == null ? null : resource.data.get(key, null);
+    }
+
+    function pointerUnchanged() {
+      return request.resource.data.get('householdId', null) == oldValue('householdId')
+          && request.resource.data.get('membershipId', null) == oldValue('membershipId');
+    }
+
+    function pointerJoins(uid) {
+      let hid = request.resource.data.get('householdId', null);
+      let mid = request.resource.data.get('membershipId', null);
+      return oldValue('householdId') == null && hid is string && mid is string
+          && existsAfter(memberPath(hid, uid))
+          && getAfter(memberPath(hid, uid)).data.membershipId == mid;
+    }
+
+    function pointerLeaves(uid) {
+      let hid = oldValue('householdId');
+      return hid != null
+          && request.resource.data.get('householdId', null) == null
+          && request.resource.data.get('membershipId', null) == null
+          && !existsAfter(memberPath(hid, uid));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'phone', 'householdId', 'membershipId', 'updatedAt'])
+          && request.resource.data.get('uid', uid) == uid
+          && optionalText(request.resource.data, 'displayName', 60)
+          && optionalText(request.resource.data, 'phone', 30)
+          && (pointerUnchanged() || pointerJoins(uid) || pointerLeaves(uid));
+      allow delete: if false;
+    }
+
+    // ---------- households/{hid} ----------
+
+    match /households/{hid} {
+      allow read: if isMember(hid);
+
+      allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['name', 'address', 'creatorUid', 'adminUid', 'inviteCode', 'createdDate'])
+          && text(request.resource.data.name, 1, 100)
+          && text(request.resource.data.address, 1, 300)
+          && request.resource.data.creatorUid == me()
+          && request.resource.data.adminUid == me()
+          && request.resource.data.createdDate == request.time
+          && validCode(request.resource.data.inviteCode)
+          && getAfter(invitePath(request.resource.data.inviteCode)).data.householdId == hid
+          && getAfter(invitePath(request.resource.data.inviteCode)).data.active == true
+          && existsAfter(memberPath(hid, me()));
+
+      allow update: if isAdmin(hid) && (
+          // Transfer admin rights to an existing member.
+          (changedOnly(['adminUid']) && exists(memberPath(hid, request.resource.data.adminUid)))
+          // Replace the invite code: the new code is live and the old one is switched off.
+          || (changedOnly(['inviteCode'])
+              && validCode(request.resource.data.inviteCode)
+              && getAfter(invitePath(request.resource.data.inviteCode)).data.householdId == hid
+              && getAfter(invitePath(request.resource.data.inviteCode)).data.active == true
+              && getAfter(invitePath(resource.data.inviteCode)).data.active == false)
+          // Rename or change address.
+          || (changedOnly(['name', 'address'])
+              && text(request.resource.data.name, 1, 100)
+              && text(request.resource.data.address, 1, 300))
+      );
+
+      allow delete: if false;
+
+      // ---------- members (UML Roommate) ----------
+
+      function founding(hid) {
+        return !exists(housePath(hid))
+            && getAfter(housePath(hid)).data.creatorUid == me()
+            && getAfter(housePath(hid)).data.inviteCode == request.resource.data.inviteCode;
+      }
+
+      function joiningWithLiveInvite(hid) {
+        let code = request.resource.data.inviteCode;
+        return validCode(code)
+            && get(housePath(hid)).data.inviteCode == code
+            && get(invitePath(code)).data.householdId == hid
+            && get(invitePath(code)).data.active == true;
+      }
+
+      function choreCredit(hid) {
+        let cid = request.resource.data.lastChoreId;
+        let before = get(chorePath(hid, cid)).data;
+        let after = getAfter(chorePath(hid, cid)).data;
+        return cid is string
+            && before.status != 'done'
+            && after.status == 'done'
+            && after.completedBy == me()
+            && request.resource.data.chorePoints == resource.data.get('chorePoints', 0) + before.points;
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(hid) || (signedIn() && me() == uid);
+
+        allow create: if signedIn() && me() == uid
+            && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'membershipId', 'inviteCode', 'joinDate', 'chorePoints'])
+            && request.resource.data.uid == uid
+            && request.resource.data.membershipId is string
+            && request.resource.data.joinDate == request.time
+            && request.resource.data.get('chorePoints', 0) == 0
+            && optionalText(request.resource.data, 'displayName', 60)
+            && getAfter(userPath(uid)).data.householdId == hid
+            && getAfter(userPath(uid)).data.membershipId == request.resource.data.membershipId
+            && (founding(hid) || joiningWithLiveInvite(hid));
+
+        allow update: if signedIn() && me() == uid && isMember(hid) && (
+            (changedOnly(['displayName']) && optionalText(request.resource.data, 'displayName', 60))
+            || (changedOnly(['chorePoints', 'lastChoreId']) && choreCredit(hid))
+        );
+
+        // Leaving: never the admin, and the user's pointer is cleared in the same write.
+        allow delete: if signedIn() && me() == uid
+            && get(housePath(hid)).data.adminUid != uid
+            && getAfter(userPath(uid)).data.get('householdId', null) == null;
+      }
+
+      // ---------- chores ----------
+
+      function validChore(data) {
+        return data.keys().hasOnly(['title', 'description', 'dueDate', 'frequency', 'points', 'assignedTo',
+                'status', 'createdBy', 'createdAt', 'completedBy', 'completedAt'])
+            && text(data.title, 1, 80)
+            && text(data.get('description', ''), 0, 500)
+            && data.dueDate is timestamp
+            && data.frequency in ['once', 'daily', 'weekly', 'monthly']
+            && data.points is int && data.points >= 1 && data.points <= 10;
+      }
+
+      function assignmentOk(hid, data) {
+        let assignee = data.get('assignedTo', null);
+        return (assignee == null && data.status == 'unassigned')
+            || (assignee is string && data.status == 'pending'
+                && (exists(memberPath(hid, assignee)) || existsAfter(memberPath(hid, assignee))));
+      }
+
+      match /chores/{cid} {
+        allow read: if isMember(hid);
+
+        allow create: if isMember(hid)
+            && validChore(request.resource.data)
+            && request.resource.data.createdBy == me()
+            && request.resource.data.createdAt == request.time
+            && assignmentOk(hid, request.resource.data);
+
+        allow update: if isMember(hid) && resource.data.status != 'done' && (
+            // Complete: only the assignee (or anyone, if nobody is assigned or they left),
+            // and the points are credited in the same transaction.
+            (request.resource.data.status == 'done'
+                && changedOnly(['status', 'completedBy', 'completedAt'])
+                && request.resource.data.completedBy == me()
+                && request.resource.data.completedAt == request.time
+                && (resource.data.get('assignedTo', null) == null
+                    || resource.data.assignedTo == me()
+                    || !exists(memberPath(hid, resource.data.assignedTo)))
+                && getAfter(memberPath(hid, me())).data.get('lastChoreId', null) == cid)
+            // Take, hand over or edit an open chore.
+            || (changedOnly(['assignedTo', 'status', 'title', 'description', 'dueDate', 'frequency', 'points'])
+                && validChore(request.resource.data)
+                && assignmentOk(hid, request.resource.data))
+        );
+
+        allow delete: if isMember(hid) && (resource.data.createdBy == me() || isAdmin(hid));
+      }
+    }
+
+    // ---------- householdInvites/{code}: maps a code to its household ----------
+
+    match /householdInvites/{code} {
+      // Looking up one exact code is allowed; listing codes never is.
+      allow get: if signedIn() && validCode(code);
+      allow list: if false;
+
+      allow create: if signedIn() && validCode(code)
+          && request.resource.data.keys().hasOnly(['householdId', 'active', 'createdDate'])
+          && request.resource.data.active == true
+          && request.resource.data.createdDate == request.time
+          && getAfter(housePath(request.resource.data.householdId)).data.adminUid == me()
+          && getAfter(housePath(request.resource.data.householdId)).data.inviteCode == code;
+
+      allow update: if signedIn()
+          && changedOnly(['active'])
+          && request.resource.data.active == false
+          && get(housePath(resource.data.householdId)).data.adminUid == me()
+          && getAfter(housePath(resource.data.householdId)).data.inviteCode != code;
+
+      allow delete: if false;
+    }
+  }
+}
