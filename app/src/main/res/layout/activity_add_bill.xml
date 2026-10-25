@@ -1,0 +1,143 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/householdRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="?attr/colorSurface">
+    <LinearLayout
+        android:id="@+id/householdContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:text="@string/add_bill"
+            android:textColor="?attr/colorPrimary"
+            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/billTitleLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="@string/bill_title">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/billTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapSentences"
+                android:maxLength="100"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/billCategoryLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="@string/bill_category">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/billCategory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords"
+                android:maxLength="50"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/billAmountLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="@string/bill_amount"
+            app:prefixText="$">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/billAmount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLength="10"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/billDueDate"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:minHeight="48dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/bill_split_type"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+        <RadioGroup
+            android:id="@+id/billSplitType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:checkedButton="@+id/billSplitEqual">
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/billSplitEqual"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/split_equal" />
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/billSplitPercent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/split_percent" />
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/billSplitFixed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/split_fixed" />
+        </RadioGroup>
+        <LinearLayout
+            android:id="@+id/billShareInputs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/billPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/householdSubmit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/add_bill" />
+        <TextView
+            android:id="@+id/householdError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="?attr/colorError" />
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/householdProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="16dp"
+            android:indeterminate="true"
+            android:contentDescription="@string/bill_loading"
+            android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/householdBack"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/household_back" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

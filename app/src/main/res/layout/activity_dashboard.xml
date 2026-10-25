@@ -30,6 +30,12 @@
             android:minHeight="56dp"
             android:text="@string/my_household" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/billsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/bills_and_payments" />
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/logoutButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -30,6 +30,11 @@
         <activity android:name=".JoinHouseholdActivity" android:exported="false" />
         <activity android:name=".HouseholdDashboardActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
+        <activity android:name=".BillsActivity" android:exported="false" />
+        <activity android:name=".AddBillActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".BillDetailActivity" android:exported="false" />
+        <activity android:name=".PaymentsActivity" android:exported="false" />
 
     </application>
 </manifest>

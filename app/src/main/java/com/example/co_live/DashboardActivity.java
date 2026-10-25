@@ -38,6 +38,8 @@ public class DashboardActivity extends AppCompatActivity {
         });
         findViewById(R.id.householdButton).setOnClickListener(view ->
                 startActivity(new Intent(this, HouseholdDashboardActivity.class)));
+        findViewById(R.id.billsButton).setOnClickListener(view ->
+                startActivity(new Intent(this, BillsActivity.class)));
         refreshSession();
     }
 

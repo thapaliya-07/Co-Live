@@ -1,0 +1,42 @@
+// Firestore rules for bills and payments.
+// Paste the function and both match blocks inside the existing
+//   match /databases/{database}/documents { ... }
+// block of the deployed rules (firestore.spark.rules), then deploy.
+
+function isMember(hid) {
+  return request.auth != null
+      && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid));
+}
+
+match /households/{hid}/bills/{billId} {
+  allow read: if isMember(hid);
+  // The creator is the roommate who paid the bill.
+  allow create: if isMember(hid)
+      && request.resource.data.paidBy == request.auth.uid
+      && request.resource.data.totalCents is int
+      && request.resource.data.totalCents > 0
+      && request.resource.data.status in ['OPEN', 'SETTLED'];
+  // editBill (creator only) or a payment updating share totals.
+  allow update: if isMember(hid)
+      && request.resource.data.paidBy == resource.data.paidBy
+      && request.resource.data.totalCents == resource.data.totalCents
+      && request.resource.data.shares.keys().hasOnly(resource.data.shares.keys());
+  allow delete: if false;
+}
+
+match /households/{hid}/payments/{paymentId} {
+  // Household-wide read: the app lists this collection and filters to the user's payments.
+  allow read: if isMember(hid);
+  allow create: if isMember(hid)
+      && request.resource.data.payerId == request.auth.uid
+      && request.resource.data.status == 'PENDING'
+      && request.resource.data.amountCents is int
+      && request.resource.data.amountCents > 0;
+  // Only the payee confirms or rejects a pending payment.
+  allow update: if isMember(hid)
+      && resource.data.payeeId == request.auth.uid
+      && resource.data.status == 'PENDING'
+      && request.resource.data.status in ['CONFIRMED', 'REJECTED']
+      && request.resource.data.amountCents == resource.data.amountCents;
+  allow delete: if false;
+}

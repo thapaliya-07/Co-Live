@@ -68,4 +68,69 @@
     <string name="household_status_active">Active</string>
     <string name="household_status_waiting">Waiting for Members</string>
     <string name="household_cached_notice">Showing cached or pending data. Member count and status may change when connected.</string>
+    <string name="bills_and_payments">Bills &amp; Payments</string>
+    <string name="bills">Bills</string>
+    <string name="add_bill">Add Bill</string>
+    <string name="edit_bill">Edit Bill</string>
+    <string name="save">Save</string>
+    <string name="bill_loading">Loading bills…</string>
+    <string name="bill_none">No bills yet. Add one to split it with your roommates.</string>
+    <string name="bill_balance_summary">You owe %1$s · You are owed %2$s</string>
+    <string name="bill_row">%1$s — %2$s\n%3$s · Due %4$s · %5$s\n%6$s</string>
+    <string name="bill_all_square">All square</string>
+    <string name="bill_you_owe">You owe %1$s</string>
+    <string name="bill_you_are_owed">You are owed %1$s</string>
+    <string name="bill_status_open">Open</string>
+    <string name="bill_status_settled">Settled</string>
+    <string name="bill_title">Title</string>
+    <string name="bill_category">Category</string>
+    <string name="bill_amount">Total amount</string>
+    <string name="bill_due_date">Due date</string>
+    <string name="bill_due_on">Due: %1$s</string>
+    <string name="bill_split_type">Split</string>
+    <string name="split_equal">Equal</string>
+    <string name="split_percent" formatted="false">Custom %</string>
+    <string name="split_fixed">Fixed amount</string>
+    <string name="bill_share_percent_hint">%1$s (%%)</string>
+    <string name="bill_share_amount_hint">%1$s ($)</string>
+    <string name="bill_share_invalid">Enter a number with up to two decimals for every share.</string>
+    <string name="bill_split_summary">Split summary:</string>
+    <string name="bill_title_error">Enter a title (up to 100 characters).</string>
+    <string name="bill_category_error">Enter a category (up to 50 characters).</string>
+    <string name="bill_amount_error">Enter an amount greater than zero, like 45.50.</string>
+    <string name="bill_edit_error">Title and category cannot be empty.</string>
+    <string name="edit_bill_message">The amount and split cannot be changed after a bill is added.</string>
+    <string name="bill_details">Category: %1$s\nTotal: %2$s\nDue: %3$s\nPaid by: %4$s\nSplit: %5$s\n\nPaid back: %6$s\nRemaining: %7$s\nStatus: %8$s</string>
+    <string name="bill_shares">Shares</string>
+    <string name="bill_payments">Payments for this bill</string>
+    <string name="share_row">%1$s\nShare %2$s · Paid %3$s · %4$s</string>
+    <string name="share_you">%1$s (you)</string>
+    <string name="share_paid">Paid</string>
+    <string name="share_paid_bill">Paid the bill</string>
+    <string name="share_pending">%1$s waiting for confirmation</string>
+    <string name="share_owes">Owes %1$s</string>
+    <string name="pay_my_share">Pay My Share</string>
+    <string name="payment_amount">Amount</string>
+    <string name="payment_message">You still owe %1$s. Pay %2$s, then record the payment here so they can confirm it.</string>
+    <string name="payment_amount_error">Enter an amount between $0.01 and %1$s.</string>
+    <string name="payment_history">Payment History</string>
+    <string name="payment_none">No payments yet.</string>
+    <string name="payment_sent">You paid %1$s to %2$s</string>
+    <string name="payment_received">%2$s paid you %1$s</string>
+    <string name="payment_row">%1$s\nFor: %2$s\n%3$s · %4$s</string>
+    <string name="payment_confirm">Confirm</string>
+    <string name="payment_reject">Reject</string>
+    <string name="payment_confirm_message">Confirm you received %1$s from %2$s? Their share will be updated.</string>
+    <string name="payment_reject_message">Reject the %1$s payment from %2$s? They will need to pay again.</string>
+    <string name="payment_status_pending">Pending</string>
+    <string name="payment_status_confirmed">Confirmed</string>
+    <string name="payment_status_rejected">Rejected</string>
+    <string-array name="bill_categories">
+        <item>Rent</item>
+        <item>Utilities</item>
+        <item>Internet</item>
+        <item>Groceries</item>
+        <item>Common goods</item>
+        <item>Other</item>
+    </string-array>
 </resources>
