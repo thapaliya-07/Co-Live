@@ -283,14 +283,28 @@ service cloud.firestore {
             && before.paidCents + after.pendingCents <= before.amountCents;
       }
 
-      // Confirming or rejecting: only the payee (who paid the bill) moves money from pending to paid.
+      // Confirming or rejecting a payment: only the payee (who paid the bill) moves money, and only for
+      // the single payer named in resolvedPayer. The agreed amounts (amountCents) and every other share
+      // stay frozen; only that payer's paidCents and pendingCents move, and the bill total tracks them.
       function payeeResolves() {
         let data = request.resource.data;
+        let payer = data.get('resolvedPayer', '');
+        let before = resource.data.shares[payer];
+        let after = data.shares[payer];
         return resource.data.paidBy == me()
-            && changedOnly(['shares', 'amountPaidCents', 'status', 'settledAt'])
+            && payer is string && payer != me() && payer in resource.data.shares
+            && changedOnly(['shares', 'amountPaidCents', 'status', 'settledAt', 'resolvedPayer'])
             && sharesKeptShape()
+            && data.shares.diff(resource.data.shares).affectedKeys().hasOnly([payer])
+            && after.diff(before).affectedKeys().hasOnly(['paidCents', 'pendingCents'])
+            && after.paidCents is int && after.pendingCents is int
+            && after.pendingCents >= 0
+            && after.paidCents >= before.paidCents
+            && after.pendingCents <= before.pendingCents
+            && after.paidCents - before.paidCents <= before.pendingCents
+            && after.paidCents + after.pendingCents <= after.amountCents
+            && data.amountPaidCents == resource.data.amountPaidCents + (after.paidCents - before.paidCents)
             && cents(data.amountPaidCents, data.totalCents)
-            && data.amountPaidCents >= resource.data.amountPaidCents
             && data.status in ['OPEN', 'SETTLED']
             && (data.status == 'OPEN' || data.settledAt == request.time);
       }

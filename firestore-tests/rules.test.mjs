@@ -252,7 +252,10 @@ function resolve(fs, pid, confirm) {
     const { payerId, amountCents, billId } = payment.data();
     const bill = await tx.get(doc(fs, 'households', HID, 'bills', billId));
     const share = bill.data().shares[payerId];
-    const changes = { [`shares.${payerId}.pendingCents`]: Math.max(0, share.pendingCents - amountCents) };
+    const changes = {
+      resolvedPayer: payerId,
+      [`shares.${payerId}.pendingCents`]: Math.max(0, share.pendingCents - amountCents),
+    };
     if (confirm) {
       changes[`shares.${payerId}.paidCents`] = share.paidCents + amountCents;
       changes.amountPaidCents = bill.data().amountPaidCents + amountCents;
@@ -326,6 +329,45 @@ test('only the payer edits a bill\'s details, and never the amount', async () =>
   await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), { totalCents: 1 }));
   await assertFails(deleteDoc(doc(db('alice'), 'households', HID, 'bills', bid)));
   await assertFails(getDocs(billsOf(db('mallory'))));
+});
+
+// A bill's agreed split is fixed once it is created. When the payee (the roommate who paid the bill)
+// confirms or rejects a payment, only that one payer's settlement moves; the owed amounts cannot be
+// rewritten, the payee's own share cannot change, and no unrelated share can be touched.
+test('the payee resolving a payment cannot rewrite the agreed split', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');       // 3000, split 1500/1500, Alice is payee
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1500));
+  const bill = (fs) => doc(fs, 'households', HID, 'bills', bid);
+  const alice = db('alice');
+
+  // Inflating Bob's owed amount under the cover of a resolve.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.amountCents': 999999999 }));
+  // Crediting Bob paid without any pending payment behind it.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.paidCents': 1500, amountPaidCents: 3000 }));
+  // Touching the payee's own share.
+  await assertFails(updateDoc(bill(alice), { 'shares.alice.amountCents': 0, resolvedPayer: 'alice' }));
+  // Changing a field other than paid/pending on the payer's share.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.email': 'evil@x', resolvedPayer: 'bob' }));
+
+  // The legitimate confirm still settles the bill.
+  await assertSucceeds(resolve(alice, await onlyPayment(db('bob')), true));
+});
+
+test('a resolve moves only the one payer named, not several shares at once', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  await assertSucceeds(join(db('bob'), 'bob'));
+  await assertSucceeds(join(db('carol'), 'carol'));
+  const bid = await addBill(db('alice'), 'alice',
+    { total: 3000, shares: { alice: 1000, bob: 1000, carol: 1000 } });
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1000));
+  await assertSucceeds(pay(db('carol'), 'carol', bid, 1000));
+  // Alice tries to clear both Bob and Carol in a single resolve write.
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), {
+    'shares.bob.pendingCents': 0, 'shares.bob.paidCents': 1000,
+    'shares.carol.pendingCents': 0, 'shares.carol.paidCents': 1000,
+    amountPaidCents: 3000,
+  }));
 });
 
 // ---------- Groceries (GroceryRepository) ----------
