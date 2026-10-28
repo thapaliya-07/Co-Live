@@ -1,6 +1,7 @@
 package com.example.co_live;
 
 import android.os.Bundle;
+import com.example.co_live.data.Validation;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -23,11 +24,11 @@ public class CreateHouseholdActivity extends HouseholdBaseActivity {
         nameLayout.setError(null);
         addressLayout.setError(null);
         boolean valid = true;
-        if (name.isEmpty() || name.length() > 100) {
+        if (!Validation.householdName(name)) {
             nameLayout.setError(getString(R.string.household_name_error));
             valid = false;
         }
-        if (address.isEmpty() || address.length() > 300) {
+        if (!Validation.address(address)) {
             addressLayout.setError(getString(R.string.household_address_error));
             valid = false;
         }

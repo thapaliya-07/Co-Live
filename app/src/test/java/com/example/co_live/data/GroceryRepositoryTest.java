@@ -26,4 +26,17 @@ public class GroceryRepositoryTest {
         String longName = new String(new char[60]).replace('\0', 'x');
         assertTrue(GroceryRepository.billTitle(Arrays.asList(longName, longName, longName)).length() <= 100);
     }
+
+    @Test
+    public void billTitle_longNamesEndWithAnEllipsis() {
+        String longName = new String(new char[60]).replace('\0', 'x');
+        String title = GroceryRepository.billTitle(Arrays.asList(longName, longName));
+        assertEquals(100, title.length());
+        assertTrue(title.endsWith("\u2026"));
+    }
+
+    @Test
+    public void billTitle_threeItemsCountsOne() {
+        assertEquals("Milk, Eggs +1", GroceryRepository.billTitle(Arrays.asList("Milk", "Eggs", "Bread")));
+    }
 }

@@ -9,6 +9,20 @@ Java, Activities + Fragments, Material 3, Firebase Auth and Cloud Firestore.
 1. Open the project in a current Android Studio (AGP 9.4, compile SDK 37, JDK 25 toolchain).
 2. Run the `app` configuration. `app/google-services.json` points at the team Firebase project.
 
+## Tests
+
+Unit tests live in `app/src/test` and run on your computer, no phone or emulator needed. They cover the
+app's rules: bill splits and settling (`BillSplitter`, `BillLedger`), chore assignment and rotation
+(`ChoreScheduler`), invite codes, the grocery-to-bill title, list order (`ui/Feeds`), who may do what
+(`ui/HouseholdState`), form limits (`Validation`) and household loading (`HouseholdLoadState`).
+
+- Android Studio: in the Project panel (Android view), right-click `com.example.co_live (test)` and choose
+  **Run 'Tests in 'co_live''**.
+- Terminal: `./gradlew testDebugUnitTest` (report in `app/build/reports/tests/testDebugUnitTest/index.html`).
+
+Keep screen code thin: put a new rule in one of those plain Java classes and add a test next to it.
+`Validation` limits must match `firestore.rules`.
+
 ## Security rules
 
 All data access is checked by [`firestore.rules`](firestore.rules). Deploy them whenever they change:
@@ -34,7 +48,7 @@ cd firestore-tests && npm install && npm test
 | App shell and tabs | `MainActivity`, `ui/SessionViewModel` (one live view of the household for every tab) |
 | Roommates | `ui/RoommatesFragment`, `ui/RoommateSheet`, `model/Roommate` |
 | Chores | `ui/ChoresFragment`, `ui/AddChoreSheet`, `data/ChoreRepository`, `chore/ChoreScheduler` |
-| Bills and payments | `ui/BillsFragment`, `AddBillActivity`, `BillDetailActivity`, `PaymentsActivity`, `data/BillRepository`, `data/BillSplitter` |
+| Bills and payments | `ui/BillsFragment`, `AddBillActivity`, `BillDetailActivity`, `PaymentsActivity`, `data/BillRepository`, `data/BillSplitter`, `data/BillLedger` |
 | Groceries | `ui/GroceryFragment`, `ui/GrocerySheet`, `ui/CheckoutSheet`, `data/GroceryRepository`, `model/GroceryItem` |
 | House board (Announcements) | `ui/BoardSheet`, `ui/PostSheet`, board section of `ui/HomeFragment`, `data/AnnouncementRepository` |
 

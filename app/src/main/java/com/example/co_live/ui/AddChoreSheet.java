@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.co_live.R;
 import com.example.co_live.chore.ChoreScheduler;
 import com.example.co_live.data.ChoreRepository;
+import com.example.co_live.data.Validation;
 import com.example.co_live.model.Chore;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
@@ -109,7 +110,7 @@ public class AddChoreSheet extends BottomSheetDialogFragment {
         String title = text(view.findViewById(R.id.choreTitleInput));
         String description = text(view.findViewById(R.id.choreDescriptionInput));
         titleLayout.setError(null);
-        if (title.isEmpty() || title.length() > ChoreRepository.MAX_TITLE) {
+        if (!Validation.choreTitle(title)) {
             titleLayout.setError(getString(R.string.chore_title_error));
             return;
         }

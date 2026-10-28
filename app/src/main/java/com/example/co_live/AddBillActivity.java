@@ -7,6 +7,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.example.co_live.data.Validation;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -195,11 +196,11 @@ public class AddBillActivity extends BillBaseActivity {
         String category = text(R.id.billCategory);
         long total = BillSplitter.parseCents(text(R.id.billAmount));
         boolean valid = true;
-        if (title.isEmpty() || title.length() > 100) {
+        if (!Validation.billTitle(title)) {
             titleLayout.setError(getString(R.string.bill_title_error));
             valid = false;
         }
-        if (category.isEmpty() || category.length() > 50) {
+        if (!Validation.billCategory(category)) {
             categoryLayout.setError(getString(R.string.bill_category_error));
             valid = false;
         }

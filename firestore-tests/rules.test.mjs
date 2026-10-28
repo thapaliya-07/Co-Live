@@ -1,6 +1,7 @@
 // Run from this folder: npm install && npm test   (needs Java 11+ for the emulator)
 // Each test repeats a write the app makes in HouseholdRepository, ChoreRepository, BillRepository,
-// GroceryRepository and AnnouncementRepository.
+// GroceryRepository and AnnouncementRepository. The last section covers limits, roommates who
+// moved out, and writes nobody is allowed to make.
 import { test, before, beforeEach, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -455,4 +456,207 @@ test('the author edits; the author or admin pins and deletes', async () => {
   await assertFails(updateDoc(ref(db('bob')), { postedBy: 'carol' }));
   await assertFails(deleteDoc(ref(db('carol'))));
   await assertSucceeds(deleteDoc(ref(db('alice'))));
+});
+
+// ---------- Edge cases: limits, people who left, and things nobody may do ----------
+
+const HID2 = 'BBBBBBBBBBBBBBBBBBBB';
+const CODE2 = 'P4RT9WXY';
+
+// HouseholdRepository.leave
+function leaveHouse(fs, uid) {
+  return runTransaction(fs, async (tx) => {
+    await tx.get(doc(fs, 'users', uid));
+    await tx.get(doc(fs, 'households', HID, 'members', uid));
+    await tx.get(doc(fs, 'households', HID));
+    tx.delete(doc(fs, 'households', HID, 'members', uid));
+    tx.set(doc(fs, 'users', uid), { uid, householdId: null, membershipId: null, updatedAt: serverTimestamp() }, { merge: true });
+  });
+}
+
+test('profiles are private, kept within limits, and never deleted', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  await assertFails(getDoc(doc(db('bob'), 'users', 'alice')));
+  await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { displayName: 'x'.repeat(61) }, { merge: true }));
+  await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { phone: '1'.repeat(31) }, { merge: true }));
+  await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { isAdmin: true }, { merge: true }));
+  await assertFails(deleteDoc(doc(db('alice'), 'users', 'alice')));
+});
+
+test('only the admin renames the household, within the limits', async () => {
+  await houseWithTwo();
+  const house = (fs) => doc(fs, 'households', HID);
+  await assertSucceeds(updateDoc(house(db('alice')), { name: 'Oak House', address: '2 Oak St' }));
+  await assertFails(updateDoc(house(db('bob')), { name: 'Bob House', address: '2 Oak St' }));
+  await assertFails(updateDoc(house(db('alice')), { name: '', address: '2 Oak St' }));
+  await assertFails(updateDoc(house(db('alice')), { name: 'Oak House', address: 'x'.repeat(301) }));
+  await assertFails(updateDoc(house(db('alice')), { creatorUid: 'bob' }));
+  await assertFails(deleteDoc(house(db('alice'))));
+});
+
+test('you can only be in one household at a time', async () => {
+  await houseWithTwo();
+  await assertSucceeds(createHousehold(db('carol'), 'carol', HID2, CODE2));
+  await assertFails(join(db('bob'), 'bob', CODE2, HID2));
+  await assertFails(createHousehold(db('bob'), 'bob', 'CCCCCCCCCCCCCCCCCCCC', 'Q5SU2VZW'));
+  await assertSucceeds(leaveHouse(db('bob'), 'bob'));
+  await assertSucceeds(join(db('bob'), 'bob', CODE2, HID2));
+});
+
+test('new members start at zero points and only join as themselves', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  const fs = db('carol');
+  await assertFails(runTransaction(fs, async (tx) => {
+    tx.set(doc(fs, 'households', HID, 'members', 'carol'), {
+      uid: 'carol', email: 'carol@example.com', displayName: 'carol', chorePoints: 10, membershipId: 'm-carol',
+      inviteCode: CODE, joinDate: serverTimestamp(),
+    });
+    tx.set(doc(fs, 'users', 'carol'), { uid: 'carol', householdId: HID, membershipId: 'm-carol', updatedAt: serverTimestamp() },
+      { merge: true });
+  }));
+  // Mallory cannot sign Carol up.
+  const mallory = db('mallory');
+  await assertFails(setDoc(doc(mallory, 'households', HID, 'members', 'carol'), {
+    uid: 'carol', email: 'carol@example.com', chorePoints: 0, membershipId: 'm-carol', inviteCode: CODE,
+    joinDate: serverTimestamp(),
+  }));
+  await assertSucceeds(join(db('carol'), 'carol'));
+});
+
+test('members change their own display name and nothing else about anyone', async () => {
+  await houseWithTwo();
+  const member = (fs, uid) => doc(fs, 'households', HID, 'members', uid);
+  await assertSucceeds(updateDoc(member(db('bob'), 'bob'), { displayName: 'Bobby' }));
+  await assertFails(updateDoc(member(db('bob'), 'bob'), { displayName: 'x'.repeat(61) }));
+  await assertFails(updateDoc(member(db('bob'), 'bob'), { email: 'admin@example.com' }));
+  await assertFails(updateDoc(member(db('bob'), 'alice'), { displayName: 'Not Alice' }));
+  await assertFails(deleteDoc(member(db('bob'), 'alice')));
+});
+
+test('a chore left behind by someone who moved out can be finished by anyone', async () => {
+  await houseWithTwo();
+  const cid = await addChore(db('alice'), 'alice', 'bob');
+  await assertSucceeds(leaveHouse(db('bob'), 'bob'));
+  await assertSucceeds(complete(db('alice'), 'alice', cid));
+  const open = await addChore(db('alice'), 'alice', null);
+  await join(db('carol'), 'carol');
+  await assertSucceeds(complete(db('carol'), 'carol', open));
+});
+
+test('outsiders cannot finish, take or delete chores', async () => {
+  await houseWithTwo();
+  const cid = await addChore(db('alice'), 'alice', null);
+  await assertFails(complete(db('mallory'), 'mallory', cid));
+  await assertFails(updateDoc(doc(db('mallory'), 'households', HID, 'chores', cid), { assignedTo: 'mallory', status: 'pending' }));
+  await assertFails(deleteDoc(doc(db('mallory'), 'households', HID, 'chores', cid)));
+});
+
+test('chores need a sensible title, frequency, effort and assignment', async () => {
+  await houseWithTwo();
+  await assertSucceeds(addChore(db('alice'), 'alice', 'bob', { title: 'x'.repeat(80), points: 10, frequency: 'monthly' }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { title: '' }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { title: 'x'.repeat(81) }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { description: 'x'.repeat(501) }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { frequency: 'hourly' }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { points: 0 }));
+  await assertFails(addChore(db('alice'), 'alice', null, { status: 'pending' }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { status: 'done' }));
+  await assertFails(addChore(db('alice'), 'alice', 'bob', { createdBy: 'bob' }));
+  const cid = await addChore(db('alice'), 'alice', 'bob');
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'chores', cid), { title: 'x'.repeat(81) }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'households', HID, 'chores', cid), { title: 'Recycling', points: 2 }));
+});
+
+test('finished chores stay finished', async () => {
+  await houseWithTwo();
+  const cid = await addChore(db('alice'), 'alice', 'bob');
+  await assertSucceeds(complete(db('bob'), 'bob', cid));
+  await assertFails(updateDoc(doc(db('bob'), 'households', HID, 'chores', cid), { status: 'pending', assignedTo: 'bob' }));
+});
+
+test('bills need a title, a category and a real split type', async () => {
+  await houseWithTwo();
+  await assertFails(addBill(db('alice'), 'alice', { extra: { title: '' } }));
+  await assertFails(addBill(db('alice'), 'alice', { extra: { title: 'x'.repeat(101) } }));
+  await assertFails(addBill(db('alice'), 'alice', { category: '' }));
+  await assertFails(addBill(db('alice'), 'alice', { category: 'x'.repeat(51) }));
+  await assertFails(addBill(db('alice'), 'alice', { extra: { splitType: 'RANDOM' } }));
+  await assertFails(addBill(db('alice'), 'alice', { extra: { status: 'SETTLED' } }));
+  await assertFails(addBill(db('alice'), 'alice', { total: 1000000001, shares: { alice: 500000001, bob: 500000000 } }));
+  await assertFails(addBill(db('alice'), 'alice', { shares: { bob: 3000 } }));
+  // A bill only the payer shares in is settled straight away.
+  await assertSucceeds(addBill(db('alice'), 'alice', { shares: { alice: 3000 } }));
+});
+
+test('only the roommate being paid confirms, and payments are never deleted', async () => {
+  await houseWithTwo();
+  await join(db('carol'), 'carol');
+  const bid = await addBill(db('alice'), 'alice', { total: 3000, shares: { alice: 1000, bob: 1000, carol: 1000 } });
+  await assertFails(pay(db('bob'), 'bob', bid, 0));
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1000));
+  const pid = await onlyPayment(db('bob'));
+  await assertFails(resolve(db('carol'), pid, true));
+  await assertFails(deleteDoc(doc(db('bob'), 'households', HID, 'payments', pid)));
+  await assertFails(getDocs(collection(db('mallory'), 'households', HID, 'payments')));
+  // Bob's share is pending, so he cannot pay it a second time before Alice answers.
+  await assertFails(pay(db('bob'), 'bob', bid, 1000));
+  await assertSucceeds(resolve(db('alice'), pid, true));
+  const bill = await getDoc(doc(db('alice'), 'households', HID, 'bills', bid));
+  if (bill.data().status !== 'OPEN') throw new Error('Carol still owes, so the bill should stay open');
+});
+
+test('if the buyer moved out, anyone can unclaim or buy the item', async () => {
+  await houseWithTwo();
+  const milk = await addItem(db('alice'), 'alice', { name: 'Milk', shared: false });
+  const eggs = await addItem(db('alice'), 'alice', { name: 'Eggs', shared: false });
+  for (const id of [milk, eggs]) {
+    await updateDoc(doc(db('bob'), 'households', HID, 'groceries', id), { status: 'claimed', claimedBy: 'bob' });
+  }
+  await assertSucceeds(leaveHouse(db('bob'), 'bob'));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'households', HID, 'groceries', milk), { status: 'needed', claimedBy: null }));
+  await assertSucceeds(checkout(db('alice'), 'alice', [{ id: eggs, price: 350 }]));
+});
+
+test('grocery names and quantities have limits', async () => {
+  await houseWithTwo();
+  await assertSucceeds(addItem(db('bob'), 'bob', { name: 'x'.repeat(60), quantity: 99 }));
+  await assertFails(addItem(db('bob'), 'bob', { name: '' }));
+  await assertFails(addItem(db('bob'), 'bob', { name: 'x'.repeat(61) }));
+  await assertFails(addItem(db('bob'), 'bob', { quantity: 100 }));
+  await assertFails(addItem(db('bob'), 'bob', { quantity: 1.5 }));
+  await assertFails(addItem(db('bob'), 'bob', { shared: 'yes' }));
+  const gid = await addItem(db('bob'), 'bob');
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'groceries', gid), { name: 'Soap', quantity: 100, shared: true }));
+});
+
+test('a price cannot be negative and purchases are made in your own name', async () => {
+  await houseWithTwo();
+  const gid = await addItem(db('alice'), 'alice', { shared: false });
+  const ref = doc(db('bob'), 'households', HID, 'groceries', gid);
+  await assertFails(updateDoc(ref, { status: 'purchased', purchasedBy: 'bob', purchasedAt: serverTimestamp(), priceCents: -100,
+    claimedBy: null, billId: null }));
+  await assertFails(updateDoc(ref, { status: 'purchased', purchasedBy: 'alice', purchasedAt: serverTimestamp(), priceCents: 100,
+    claimedBy: null, billId: null }));
+  await assertSucceeds(updateDoc(ref, { status: 'purchased', purchasedBy: 'bob', purchasedAt: serverTimestamp(), priceCents: 100,
+    claimedBy: null, billId: null }));
+});
+
+test('posts cannot be backdated and pins are true or false', async () => {
+  await houseWithTwo();
+  await assertFails(post(db('bob'), 'bob', { createdAt: Timestamp.fromDate(new Date(2020, 0, 1)) }));
+  await assertFails(post(db('bob'), 'bob', { pinned: 'yes' }));
+  await assertSucceeds(post(db('bob'), 'bob', { message: 'x'.repeat(500) }));
+  const aid = await post(db('bob'), 'bob');
+  await assertFails(updateDoc(doc(db('bob'), 'households', HID, 'announcements', aid), { message: '', editedAt: serverTimestamp() }));
+});
+
+test('invite codes: bad formats are refused and the live code stays on', async () => {
+  await houseWithTwo();
+  await assertFails(getDoc(doc(db('carol'), 'householdInvites', 'abc')));
+  await assertFails(getDoc(doc(db('carol'), 'householdInvites', 'K7QM3XP0')));
+  await assertFails(updateDoc(doc(db('bob'), 'householdInvites', CODE), { active: false }));
+  // Even the admin can only switch a code off by replacing it.
+  await assertFails(updateDoc(doc(db('alice'), 'householdInvites', CODE), { active: false }));
+  await assertFails(updateDoc(doc(db('alice'), 'householdInvites', CODE), { householdId: HID2 }));
+  await assertFails(deleteDoc(doc(db('alice'), 'householdInvites', CODE)));
 });

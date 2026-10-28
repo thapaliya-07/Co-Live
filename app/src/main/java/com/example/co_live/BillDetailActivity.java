@@ -11,8 +11,10 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.example.co_live.data.BillLedger;
 import com.example.co_live.data.BillRepository;
 import com.example.co_live.data.BillSplitter;
+import com.example.co_live.data.Validation;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -106,10 +108,7 @@ public class BillDetailActivity extends BillBaseActivity {
     }
 
     private long myRemaining() {
-        Map<String, Object> share = BillRepository.share(bill, uid());
-        if (share == null) return 0;
-        return BillRepository.cents(share, "amountCents") - BillRepository.cents(share, "paidCents")
-                - BillRepository.cents(share, "pendingCents");
+        return BillLedger.payable(BillRepository.share(bill, uid()));
     }
 
     private void updateActions() {
@@ -163,8 +162,7 @@ public class BillDetailActivity extends BillBaseActivity {
                 .setPositiveButton(R.string.save, (dialog, which) -> {
                     String newTitle = dialogText(title);
                     String newCategory = dialogText(category);
-                    if (newTitle.isEmpty() || newTitle.length() > 100
-                            || newCategory.isEmpty() || newCategory.length() > 50) {
+                    if (!Validation.billTitle(newTitle) || !Validation.billCategory(newCategory)) {
                         showError(getString(R.string.bill_edit_error));
                     } else if (!busy()) {
                         submit(bills.editBill(householdId, billId, newTitle, newCategory, dueDate));

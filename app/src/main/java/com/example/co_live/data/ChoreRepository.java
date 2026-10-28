@@ -67,7 +67,7 @@ public class ChoreRepository {
                 throw error("You are no longer in this household.", FirebaseFirestoreException.Code.PERMISSION_DENIED);
             }
             String assignee = chore.getString("assignedTo");
-            if (assignee != null && !assignee.equals(uid) && tx.get(member(hid, assignee)).exists()) {
+            if (assignee != null && ChoreScheduler.belongsToOther(assignee, uid, tx.get(member(hid, assignee)).exists())) {
                 throw error("This chore belongs to another roommate.", FirebaseFirestoreException.Code.PERMISSION_DENIED);
             }
             long points = number(chore, "points");
@@ -105,7 +105,8 @@ public class ChoreRepository {
                 throw error("This chore is already done.", FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             }
             String assignee = chore.getString("assignedTo");
-            if (assignee != null && !assignee.equals(user.getUid()) && tx.get(member(hid, assignee)).exists()) {
+            if (assignee != null && ChoreScheduler.belongsToOther(assignee, user.getUid(),
+                    tx.get(member(hid, assignee)).exists())) {
                 throw error("This chore belongs to another roommate.", FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             }
             Map<String, Object> update = new HashMap<>();
@@ -135,17 +136,22 @@ public class ChoreRepository {
         if (open == null || open.isEmpty()) return Tasks.forResult(null);
         return db.runTransaction(tx -> {
             List<ChoreScheduler.Candidate> pool = candidates(tx, hid, remainingUids, null, 0);
-            List<DocumentSnapshot> fresh = new ArrayList<>();
-            for (QueryDocumentSnapshot doc : open) fresh.add(tx.get(doc.getReference()));
-            for (DocumentSnapshot chore : fresh) {
+            List<DocumentSnapshot> stillOpen = new ArrayList<>();
+            List<Long> points = new ArrayList<>();
+            for (QueryDocumentSnapshot doc : open) {
+                DocumentSnapshot chore = tx.get(doc.getReference());
                 if (!chore.exists() || !Chore.STATUS_PENDING.equals(chore.getString("status"))) continue;
-                String assignee = ChoreScheduler.pickAssignee(pool);
+                stillOpen.add(chore);
+                points.add(number(chore, "points"));
+            }
+            // Each handed-over chore counts, so the next one goes to someone else.
+            List<String> assignees = ChoreScheduler.assignAll(pool, points);
+            for (int i = 0; i < stillOpen.size(); i++) {
+                String assignee = assignees.get(i);
                 Map<String, Object> update = new HashMap<>();
                 update.put("assignedTo", assignee);
                 update.put("status", assignee == null ? Chore.STATUS_UNASSIGNED : Chore.STATUS_PENDING);
-                tx.update(chore.getReference(), update);
-                // Count the handed-over chore so the next one goes to someone else.
-                pool = credit(pool, assignee, number(chore, "points"));
+                tx.update(stillOpen.get(i).getReference(), update);
             }
             return null;
         });
@@ -161,14 +167,6 @@ public class ChoreRepository {
             Timestamp joined = member.getTimestamp("joinDate");
             long points = number(member, "chorePoints") + (uid.equals(bonusUid) ? bonus : 0);
             result.add(new ChoreScheduler.Candidate(uid, points, joined == null ? Long.MAX_VALUE : joined.toDate().getTime()));
-        }
-        return result;
-    }
-
-    private static List<ChoreScheduler.Candidate> credit(List<ChoreScheduler.Candidate> pool, String uid, long points) {
-        List<ChoreScheduler.Candidate> result = new ArrayList<>();
-        for (ChoreScheduler.Candidate c : pool) {
-            result.add(c.uid.equals(uid) ? new ChoreScheduler.Candidate(c.uid, c.points + points, c.joinedAtMillis) : c);
         }
         return result;
     }

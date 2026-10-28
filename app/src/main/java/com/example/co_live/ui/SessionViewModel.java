@@ -3,6 +3,7 @@ package com.example.co_live.ui;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import com.example.co_live.data.BillLedger;
 import com.example.co_live.data.BillRepository;
 import com.example.co_live.model.Announcement;
 import com.example.co_live.model.Chore;
@@ -222,19 +223,11 @@ public class SessionViewModel extends ViewModel {
     }
 
     private List<Chore> chores() {
-        List<Chore> list = new ArrayList<>();
-        for (DocumentSnapshot c : docs(OPEN_CHORES)) list.add(chore(c));
-        // Soonest first; the query itself is unordered so it needs no composite index.
-        Collections.sort(list, (a, b) -> Long.compare(millis(a.getDueDate()), millis(b.getDueDate())));
-        for (DocumentSnapshot c : docs(DONE_CHORES)) {
-            // A just-finished chore can briefly appear in both snapshots.
-            Chore done = chore(c);
-            if (done.isDone()) {
-                list.removeIf(open -> open.getChoreId().equals(done.getChoreId()));
-                list.add(done);
-            }
-        }
-        return list;
+        List<Chore> open = new ArrayList<>();
+        for (DocumentSnapshot c : docs(OPEN_CHORES)) open.add(chore(c));
+        List<Chore> done = new ArrayList<>();
+        for (DocumentSnapshot c : docs(DONE_CHORES)) done.add(chore(c));
+        return Feeds.chores(open, done);
     }
 
     /** Open bills and recent bills merged, newest first; the recent copy wins when both have one. */
@@ -250,21 +243,11 @@ public class SessionViewModel extends ViewModel {
 
     /** Each roommate's net position on open bills, in cents: positive means they are owed money. */
     private static Map<String, Long> balances(List<DocumentSnapshot> bills) {
-        Map<String, Long> result = new HashMap<>();
-        for (DocumentSnapshot bill : bills) {
-            if (!BillRepository.OPEN.equals(bill.getString("status"))) continue;
-            String payer = bill.getString("paidBy");
-            for (Map.Entry<String, Object> entry : BillRepository.shares(bill).entrySet()) {
-                if (entry.getKey().equals(payer)) continue;
-                long owed = BillRepository.remaining(BillRepository.asMap(entry.getValue()));
-                result.put(entry.getKey(), result.getOrDefault(entry.getKey(), 0L) - owed);
-                if (payer != null) result.put(payer, result.getOrDefault(payer, 0L) + owed);
-            }
-        }
-        return result;
+        List<Map<String, Object>> data = new ArrayList<>();
+        for (DocumentSnapshot bill : bills) data.add(bill.getData());
+        return BillLedger.balances(data);
     }
 
-    /** Pinned posts first, then newest first (UML: query(pinned first, newest first)). */
     private List<Announcement> announcements() {
         List<Announcement> list = new ArrayList<>();
         for (DocumentSnapshot a : docs(BOARD)) {
@@ -273,26 +256,15 @@ public class SessionViewModel extends ViewModel {
             post.setEditedAt(date(a.getTimestamp("editedAt")));
             list.add(post);
         }
-        Collections.sort(list, (a, b) -> {
-            if (a.isPinned() != b.isPinned()) return a.isPinned() ? -1 : 1;
-            return Long.compare(millis(b.getCreatedAt()), millis(a.getCreatedAt()));
-        });
-        return list;
+        return Feeds.board(list);
     }
 
-    /** Items still to buy (oldest first, like a paper list), then recent purchases. */
     private List<GroceryItem> groceries() {
-        List<GroceryItem> list = new ArrayList<>();
-        for (DocumentSnapshot g : docs(OPEN_GROCERIES)) list.add(grocery(g));
-        Collections.sort(list, (a, b) -> Long.compare(millis(a.getCreatedAt()), millis(b.getCreatedAt())));
-        for (DocumentSnapshot g : docs(BOUGHT)) {
-            GroceryItem bought = grocery(g);
-            if (bought.isPurchased()) {
-                list.removeIf(open -> open.getItemId().equals(bought.getItemId()));
-                list.add(bought);
-            }
-        }
-        return list;
+        List<GroceryItem> open = new ArrayList<>();
+        for (DocumentSnapshot g : docs(OPEN_GROCERIES)) open.add(grocery(g));
+        List<GroceryItem> bought = new ArrayList<>();
+        for (DocumentSnapshot g : docs(BOUGHT)) bought.add(grocery(g));
+        return Feeds.groceries(open, bought);
     }
 
     private GroceryItem grocery(DocumentSnapshot g) {
@@ -318,15 +290,7 @@ public class SessionViewModel extends ViewModel {
     }
 
     private static long createdMillis(DocumentSnapshot doc) {
-        return millis(date(doc.getTimestamp("createdAt")));
-    }
-
-    /**
-     * A just-written document has no server time yet, so it sorts as "latest": on top of a
-     * newest-first list and at the bottom of an oldest-first one.
-     */
-    private static long millis(Date date) {
-        return date == null ? Long.MAX_VALUE : date.getTime();
+        return Feeds.millis(date(doc.getTimestamp("createdAt")));
     }
 
     private static Date date(Timestamp timestamp) {

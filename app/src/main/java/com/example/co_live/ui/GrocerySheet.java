@@ -15,6 +15,7 @@ import com.example.co_live.BillBaseActivity;
 import com.example.co_live.BillDetailActivity;
 import com.example.co_live.R;
 import com.example.co_live.data.GroceryRepository;
+import com.example.co_live.data.Validation;
 import com.example.co_live.model.GroceryItem;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -151,7 +152,7 @@ public class GrocerySheet extends BottomSheetDialogFragment {
     }
 
     private void setQuantity(View view, int value) {
-        quantity = Math.max(1, Math.min(GroceryItem.MAX_QUANTITY, value));
+        quantity = Validation.clampQuantity(value);
         ((TextView) view.findViewById(R.id.sheetGroceryQuantity)).setText(String.valueOf(quantity));
         view.findViewById(R.id.sheetGroceryLess).setEnabled(!busy && quantity > 1);
         view.findViewById(R.id.sheetGroceryMore).setEnabled(!busy && quantity < GroceryItem.MAX_QUANTITY);
@@ -162,7 +163,7 @@ public class GrocerySheet extends BottomSheetDialogFragment {
         TextInputEditText input = view.findViewById(R.id.sheetGroceryName);
         String name = input.getText() == null ? "" : input.getText().toString().trim();
         nameLayout.setError(null);
-        if (name.isEmpty() || name.length() > GroceryItem.MAX_NAME) {
+        if (!Validation.groceryName(name)) {
             nameLayout.setError(getString(R.string.grocery_name_error));
             return;
         }

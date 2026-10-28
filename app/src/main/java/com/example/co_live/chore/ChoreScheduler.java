@@ -1,5 +1,6 @@
 package com.example.co_live.chore;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -48,6 +49,38 @@ public final class ChoreScheduler {
             }
         }
         return best == null ? null : best.uid;
+    }
+
+    /** The same pool with {@code points} added to one roommate, so the next pick goes to someone else. */
+    public static List<Candidate> credit(List<Candidate> pool, String uid, long points) {
+        List<Candidate> result = new ArrayList<>();
+        for (Candidate c : pool) {
+            result.add(c.uid.equals(uid) ? new Candidate(c.uid, c.points + points, c.joinedAtMillis) : c);
+        }
+        return result;
+    }
+
+    /**
+     * Hands out several chores in order, each to whoever has the fewest points once the chores
+     * before it are counted (activity diagram: a roommate leaves -> rebalance).
+     * Returns one assignee per chore, null when nobody is left to take it.
+     */
+    public static List<String> assignAll(List<Candidate> pool, List<Long> chorePoints) {
+        List<String> assignees = new ArrayList<>();
+        for (Long points : chorePoints) {
+            String assignee = pickAssignee(pool);
+            assignees.add(assignee);
+            pool = credit(pool, assignee, points == null ? 0 : points);
+        }
+        return assignees;
+    }
+
+    /**
+     * True when a chore is still someone else's: it has an assignee who is not {@code uid} and who
+     * still lives here. Chores of a roommate who left are up for grabs.
+     */
+    public static boolean belongsToOther(String assignee, String uid, boolean assigneeStillHere) {
+        return assignee != null && !assignee.equals(uid) && assigneeStillHere;
     }
 
     public static boolean isRecurring(String frequency) {
