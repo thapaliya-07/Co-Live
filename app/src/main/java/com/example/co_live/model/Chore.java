@@ -1,22 +1,35 @@
 package com.example.co_live.model;
 
+import com.example.co_live.chore.ChoreScheduler;
 import java.util.Date;
 
+/**
+ * A household task (UML "Chore"). Stored at households/{householdId}/chores/{choreId}.
+ * {@code assignedTo} is a user id, or null while nobody can take it.
+ */
 public class Chore {
-    private int choreId;
-    private int householdId;
-    private int assignedTo;
+    public static final String STATUS_PENDING = "pending";
+    public static final String STATUS_UNASSIGNED = "unassigned";
+    public static final String STATUS_DONE = "done";
+
+    private String choreId;
+    private String householdId;
+    private String assignedTo;
     private String title;
     private String description;
     private Date dueDate;
     private String frequency;
     private int points;
     private String status;
+    private String createdBy;
+    private String completedBy;
+    private Date completedAt;
 
     public Chore() {
     }
 
-    public Chore(int choreId, int householdId, int assignedTo, String title, String description, Date dueDate, String frequency, int points, String status) {
+    public Chore(String choreId, String householdId, String assignedTo, String title, String description,
+            Date dueDate, String frequency, int points, String status) {
         this.choreId = choreId;
         this.householdId = householdId;
         this.assignedTo = assignedTo;
@@ -28,27 +41,39 @@ public class Chore {
         this.status = status;
     }
 
-    public int getChoreId() {
+    public boolean isDone() {
+        return STATUS_DONE.equals(status);
+    }
+
+    public boolean isRecurring() {
+        return ChoreScheduler.isRecurring(frequency);
+    }
+
+    public boolean isOverdue(Date now) {
+        return !isDone() && dueDate != null && ChoreScheduler.classify(dueDate, now) == ChoreScheduler.Due.OVERDUE;
+    }
+
+    public String getChoreId() {
         return choreId;
     }
 
-    public void setChoreId(int choreId) {
+    public void setChoreId(String choreId) {
         this.choreId = choreId;
     }
 
-    public int getHouseholdId() {
+    public String getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(int householdId) {
+    public void setHouseholdId(String householdId) {
         this.householdId = householdId;
     }
 
-    public int getAssignedTo() {
+    public String getAssignedTo() {
         return assignedTo;
     }
 
-    public void setAssignedTo(int assignedTo) {
+    public void setAssignedTo(String assignedTo) {
         this.assignedTo = assignedTo;
     }
 
@@ -99,5 +124,28 @@ public class Chore {
     public void setStatus(String status) {
         this.status = status;
     }
-}
 
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public String getCompletedBy() {
+        return completedBy;
+    }
+
+    public void setCompletedBy(String completedBy) {
+        this.completedBy = completedBy;
+    }
+
+    public Date getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(Date completedAt) {
+        this.completedAt = completedAt;
+    }
+}

@@ -1,5 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Calm sage palette (light). Dark values live in values-night/colors.xml. -->
+    <color name="colive_primary">#2F6F5E</color>
+    <color name="colive_on_primary">#FFFFFF</color>
+    <color name="colive_primary_container">#B6F0DC</color>
+    <color name="colive_on_primary_container">#002019</color>
+    <color name="colive_secondary">#4C6359</color>
+    <color name="colive_on_secondary">#FFFFFF</color>
+    <color name="colive_secondary_container">#CEE9DB</color>
+    <color name="colive_on_secondary_container">#082018</color>
+    <color name="colive_tertiary">#3F6374</color>
+    <color name="colive_on_tertiary">#FFFFFF</color>
+    <color name="colive_tertiary_container">#C3E8FC</color>
+    <color name="colive_on_tertiary_container">#001F2A</color>
+    <color name="colive_error">#BA1A1A</color>
+    <color name="colive_on_error">#FFFFFF</color>
+    <color name="colive_error_container">#FFDAD6</color>
+    <color name="colive_on_error_container">#410002</color>
+    <color name="colive_surface">#F6FAF7</color>
+    <color name="colive_on_surface">#171D1A</color>
+    <color name="colive_surface_variant">#DBE5DF</color>
+    <color name="colive_on_surface_variant">#3F4945</color>
+    <color name="colive_surface_container_lowest">#FFFFFF</color>
+    <color name="colive_surface_container_low">#F0F5F1</color>
+    <color name="colive_surface_container">#EAEFEB</color>
+    <color name="colive_surface_container_high">#E4EAE5</color>
+    <color name="colive_surface_container_highest">#DEE4DF</color>
+    <color name="colive_outline">#6F7975</color>
+    <color name="colive_outline_variant">#BFC9C3</color>
+    <color name="colive_inverse_surface">#2C322F</color>
+    <color name="colive_inverse_on_surface">#EDF2EE</color>
+    <color name="colive_inverse_primary">#9AD4C0</color>
+
+    <!-- Soft avatar tints, picked per roommate from their id. -->
+    <color name="avatar_1">#CDE8D9</color>
+    <color name="avatar_2">#D7E3F4</color>
+    <color name="avatar_3">#F3DFD0</color>
+    <color name="avatar_4">#E6DDF2</color>
+    <color name="avatar_5">#F4E7C3</color>
+    <color name="avatar_ink">#1F2A25</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

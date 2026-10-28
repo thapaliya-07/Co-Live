@@ -10,7 +10,9 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.Source;
+import com.example.co_live.data.ChoreRepository;
 import com.example.co_live.data.HouseholdLoadState;
+import com.example.co_live.data.InviteCodes;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.QuerySnapshot;
@@ -19,6 +21,7 @@ import java.util.List;
 
 public class HouseholdDashboardActivity extends HouseholdBaseActivity {
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final ChoreRepository chores = new ChoreRepository();
     private ListenerRegistration userListener;
     private ListenerRegistration houseListener;
     private ListenerRegistration membersListener;
@@ -225,7 +228,8 @@ public class HouseholdDashboardActivity extends HouseholdBaseActivity {
                 : R.string.household_status_waiting);
         ((TextView) findViewById(R.id.householdDetailsText)).setText(
                 getString(R.string.household_details, houseSnapshot.getString("name"),
-                        houseSnapshot.getString("address"), houseSnapshot.getString("inviteCode"), status, count));
+                        houseSnapshot.getString("address"), InviteCodes.format(houseSnapshot.getString("inviteCode")),
+                        status, count));
         String adminUid = houseSnapshot.getString("adminUid");
         admin = uid.equals(adminUid);
         inviteCode = houseSnapshot.getString("inviteCode");
@@ -249,6 +253,8 @@ public class HouseholdDashboardActivity extends HouseholdBaseActivity {
     }
 
     private String memberLabel(DocumentSnapshot member) {
+        String name = member.getString("displayName");
+        if (name != null && !name.trim().isEmpty()) return name.trim();
         String email = member.getString("email");
         return email == null || email.isEmpty() ? member.getId() : email;
     }
@@ -270,11 +276,24 @@ public class HouseholdDashboardActivity extends HouseholdBaseActivity {
         if (busy() || admin || householdId == null || membershipId == null) return;
         String hid = householdId;
         String mid = membershipId;
+        String uid = auth.getCurrentUser() == null ? null : auth.getCurrentUser().getUid();
+        if (uid == null) return;
+        List<String> remaining = new ArrayList<>();
+        QuerySnapshot membersSnapshot = loadState.members();
+        if (membersSnapshot != null) {
+            for (DocumentSnapshot member : membersSnapshot.getDocuments()) {
+                if (!member.getId().equals(uid)) remaining.add(member.getId());
+            }
+        }
         new MaterialAlertDialogBuilder(this).setTitle(R.string.leave_household)
                 .setMessage(R.string.household_leave_confirmation)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.leave_household, (dialog, which) -> {
-                    if (!busy()) submit(repository.leave(hid, mid));
+                    if (busy()) return;
+                    // Hand open chores to the others first; leaving still goes ahead if that fails,
+                    // and any chore left behind shows as up for grabs.
+                    submit(chores.releaseChoresOf(hid, uid, remaining)
+                            .continueWithTask(released -> repository.leave(hid, mid)));
                 }).show();
     }
 
@@ -318,7 +337,7 @@ public class HouseholdDashboardActivity extends HouseholdBaseActivity {
         if (!admin || inviteCode == null || busy()) return;
         Intent share = new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");
-        share.putExtra(Intent.EXTRA_TEXT, getString(R.string.household_share_message, inviteCode));
+        share.putExtra(Intent.EXTRA_TEXT, getString(R.string.household_share_message, InviteCodes.format(inviteCode)));
         startActivity(Intent.createChooser(share, getString(R.string.share_invite)));
     }
 

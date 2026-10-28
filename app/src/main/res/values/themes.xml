@@ -1,9 +1,89 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- One theme for light and dark: the palette switches through values-night/colors.xml. -->
     <style name="Base.Theme.CoLive" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/colive_primary</item>
+        <item name="colorOnPrimary">@color/colive_on_primary</item>
+        <item name="colorPrimaryContainer">@color/colive_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/colive_on_primary_container</item>
+        <item name="colorSecondary">@color/colive_secondary</item>
+        <item name="colorOnSecondary">@color/colive_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/colive_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/colive_on_secondary_container</item>
+        <item name="colorTertiary">@color/colive_tertiary</item>
+        <item name="colorOnTertiary">@color/colive_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/colive_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/colive_on_tertiary_container</item>
+        <item name="colorError">@color/colive_error</item>
+        <item name="colorOnError">@color/colive_on_error</item>
+        <item name="colorErrorContainer">@color/colive_error_container</item>
+        <item name="colorOnErrorContainer">@color/colive_on_error_container</item>
+        <item name="android:colorBackground">@color/colive_surface</item>
+        <item name="colorOnBackground">@color/colive_on_surface</item>
+        <item name="colorSurface">@color/colive_surface</item>
+        <item name="colorOnSurface">@color/colive_on_surface</item>
+        <item name="colorSurfaceVariant">@color/colive_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/colive_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/colive_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/colive_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/colive_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/colive_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/colive_surface_container_highest</item>
+        <item name="colorSurfaceInverse">@color/colive_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/colive_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/colive_inverse_primary</item>
+        <item name="colorOutline">@color/colive_outline</item>
+        <item name="colorOutlineVariant">@color/colive_outline_variant</item>
+
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.CoLive.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.CoLive.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.CoLive.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.CoLive.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.CoLive.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.CoLive.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.CoLive.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.CoLive.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.CoLive.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.CoLive.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.CoLive.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.CoLive.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.CoLive.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.CoLive.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.CoLive.LabelSmall</item>
+
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.CoLive.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CoLive.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.CoLive.Large</item>
+        <item name="materialButtonStyle">@style/Widget.CoLive.Button</item>
+        <item name="textInputStyle">@style/Widget.Material3.TextInputLayout.OutlinedBox</item>
+        <item name="materialCardViewStyle">@style/Widget.CoLive.Card</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.CoLive.BottomSheet</item>
+        <item name="android:windowAnimationStyle">@style/Animation.CoLive.Activity</item>
     </style>
 
     <style name="Theme.CoLive" parent="Base.Theme.CoLive" />
+
+    <!-- Shown while the app decides between login and home, so signed-in users never see login flash. -->
+    <style name="Theme.CoLive.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/colive_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.CoLive</item>
+    </style>
+
+    <style name="ThemeOverlay.CoLive.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.CoLive.BottomSheet</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
+    <style name="Widget.CoLive.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.CoLive.Sheet</item>
+    </style>
+
+    <style name="Animation.CoLive.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/screen_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/screen_exit</item>
+    </style>
 </resources>

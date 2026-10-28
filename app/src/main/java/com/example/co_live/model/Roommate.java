@@ -2,50 +2,91 @@ package com.example.co_live.model;
 
 import java.util.Date;
 
+/**
+ * A user's membership in one household (UML "Roommate").
+ * Stored at households/{householdId}/members/{userId}; ids are Firestore document ids.
+ */
 public class Roommate {
-    private int roommateId;
-    private int userId;
-    private int householdId;
+    public static final String ROLE_ADMIN = "admin";
+    public static final String ROLE_MEMBER = "member";
+
+    private String userId;
+    private String householdId;
+    private String displayName;
+    private String email;
     private String role;
     private Date joinDate;
     private int chorePoints;
+    // Owned by Payment/Billing; read-only here until that component writes it.
     private double balance;
 
     public Roommate() {
     }
 
-    public Roommate(int roommateId, int userId, int householdId, String role, Date joinDate, int chorePoints, double balance) {
-        this.roommateId = roommateId;
+    public Roommate(String userId, String householdId, String displayName, String email, String role,
+            Date joinDate, int chorePoints, double balance) {
         this.userId = userId;
         this.householdId = householdId;
+        this.displayName = displayName;
+        this.email = email;
         this.role = role;
         this.joinDate = joinDate;
         this.chorePoints = chorePoints;
         this.balance = balance;
     }
 
-    public int getRoommateId() {
-        return roommateId;
+    /** Best available name: profile name, then the part of the email before "@". */
+    public String getLabel() {
+        if (displayName != null && !displayName.trim().isEmpty()) return displayName.trim();
+        if (email != null && email.contains("@")) return email.substring(0, email.indexOf('@'));
+        return email == null || email.isEmpty() ? "Roommate" : email;
     }
 
-    public void setRoommateId(int roommateId) {
-        this.roommateId = roommateId;
+    public String getFirstName() {
+        String label = getLabel();
+        int space = label.indexOf(' ');
+        return space > 0 ? label.substring(0, space) : label;
     }
 
-    public int getUserId() {
+    public String getInitial() {
+        String label = getLabel();
+        return label.isEmpty() ? "?" : label.substring(0, 1).toUpperCase();
+    }
+
+    public boolean isAdmin() {
+        return ROLE_ADMIN.equals(role);
+    }
+
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(int userId) {
+    public void setUserId(String userId) {
         this.userId = userId;
     }
 
-    public int getHouseholdId() {
+    public String getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(int householdId) {
+    public void setHouseholdId(String householdId) {
         this.householdId = householdId;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getRole() {
@@ -80,4 +121,3 @@ public class Roommate {
         this.balance = balance;
     }
 }
-
