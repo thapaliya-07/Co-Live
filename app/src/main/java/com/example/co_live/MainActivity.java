@@ -10,10 +10,14 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.co_live.ui.BillsFragment;
+import com.example.co_live.ui.BoardSeen;
 import com.example.co_live.ui.ChoresFragment;
+import com.example.co_live.ui.GroceryFragment;
+import com.example.co_live.ui.HouseholdState;
 import com.example.co_live.ui.HomeFragment;
 import com.example.co_live.ui.RoommatesFragment;
 import com.example.co_live.ui.SessionViewModel;
+import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -22,7 +26,7 @@ import com.google.firebase.auth.FirebaseAuth;
  * Each teammate's feature lives in its own fragment, so adding a screen means adding a tab here.
  */
 public class MainActivity extends AppCompatActivity {
-    private static final String[] TAGS = {"home", "chores", "roommates", "bills"};
+    private static final String[] TAGS = {"home", "chores", "grocery", "bills", "roommates"};
 
     private FirebaseAuth auth;
     private SessionViewModel session;
@@ -47,11 +51,32 @@ public class MainActivity extends AppCompatActivity {
         nav = findViewById(R.id.bottomNav);
         nav.setOnItemSelectedListener(item -> {
             show(tagFor(item.getItemId()));
+            nav.post(() -> updateBadges(session.current()));
             return true;
         });
         // Tapping the current tab again does nothing instead of reloading it.
         nav.setOnItemReselectedListener(item -> { });
         show(tagFor(nav.getSelectedItemId()));
+        session.state().observe(this, this::updateBadges);
+    }
+
+    /** A dot for new board posts on Home, and a count of payments waiting for me on Bills. */
+    private void updateBadges(HouseholdState state) {
+        // Home shows the newest posts itself, so it only needs the dot while another tab is open.
+        boolean onHome = nav.getSelectedItemId() == R.id.nav_home;
+        badge(R.id.nav_home, onHome ? 0 : BoardSeen.unseen(this, state), false);
+        badge(R.id.nav_bills, state.isReady() ? state.paymentsToConfirm : 0, true);
+    }
+
+    private void badge(int menuId, int count, boolean showNumber) {
+        if (count <= 0) {
+            nav.removeBadge(menuId);
+            return;
+        }
+        BadgeDrawable badge = nav.getOrCreateBadge(menuId);
+        if (showNumber) badge.setNumber(count);
+        else badge.clearNumber();
+        badge.setContentDescriptionNumberless(getString(R.string.badge_new));
     }
 
     @Override
@@ -98,6 +123,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static String tagFor(int menuId) {
         if (menuId == R.id.nav_chores) return "chores";
+        if (menuId == R.id.nav_grocery) return "grocery";
         if (menuId == R.id.nav_roommates) return "roommates";
         if (menuId == R.id.nav_bills) return "bills";
         return "home";
@@ -106,6 +132,7 @@ public class MainActivity extends AppCompatActivity {
     private static Fragment create(String tag) {
         switch (tag) {
             case "chores": return new ChoresFragment();
+            case "grocery": return new GroceryFragment();
             case "roommates": return new RoommatesFragment();
             case "bills": return new BillsFragment();
             default: return new HomeFragment();

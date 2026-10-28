@@ -19,6 +19,7 @@ import com.example.co_live.JoinHouseholdActivity;
 import com.example.co_live.MainActivity;
 import com.example.co_live.R;
 import com.example.co_live.data.ChoreRepository;
+import com.example.co_live.model.Announcement;
 import com.example.co_live.model.Chore;
 import com.example.co_live.model.Roommate;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -34,10 +35,14 @@ import java.util.Locale;
 /** Home: a calm summary of today, the user's next chores and the household at a glance. */
 public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
     private static final int UP_NEXT = 3;
+    private static final int BOARD_PREVIEW = 2;
 
     private final ChoreRepository repository = new ChoreRepository();
     private SessionViewModel session;
     private ChoreAdapter adapter;
+    private AnnouncementAdapter board;
+    // Posts newer than this keep their "New" tag while Home is on screen.
+    private long boardSeenUpTo = Long.MAX_VALUE;
 
     @Nullable
     @Override
@@ -54,6 +59,10 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         RecyclerView chores = view.findViewById(R.id.homeChores);
         chores.setLayoutManager(new LinearLayoutManager(requireContext()));
         chores.setAdapter(adapter);
+        board = new AnnouncementAdapter(post -> BoardSheet.open(getChildFragmentManager()), 4);
+        RecyclerView boardList = view.findViewById(R.id.homeBoard);
+        boardList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        boardList.setAdapter(board);
 
         ((TextView) view.findViewById(R.id.homeDate)).setText(DateFormat.format(
                 DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), new Date()));
@@ -66,6 +75,10 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         view.findViewById(R.id.homeJoin).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), JoinHouseholdActivity.class)));
         view.findViewById(R.id.homeSeeAll).setOnClickListener(v -> openTab(R.id.nav_chores));
+        view.findViewById(R.id.homeOweCard).setOnClickListener(v -> openTab(R.id.nav_bills));
+        view.findViewById(R.id.homeGroceryCard).setOnClickListener(v -> openTab(R.id.nav_grocery));
+        view.findViewById(R.id.homeBoardSeeAll).setOnClickListener(v -> BoardSheet.open(getChildFragmentManager()));
+        view.findViewById(R.id.homeBoardPost).setOnClickListener(v -> PostSheet.open(getChildFragmentManager(), null));
         view.findViewById(R.id.homeAddChore).setOnClickListener(v -> {
             if (getChildFragmentManager().findFragmentByTag(AddChoreSheet.TAG) == null) {
                 new AddChoreSheet().show(getChildFragmentManager(), AddChoreSheet.TAG);
@@ -112,11 +125,15 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
 
         int visible = ready ? View.VISIBLE : View.GONE;
         view.findViewById(R.id.homeStats).setVisibility(visible);
+        view.findViewById(R.id.homeStats2).setVisibility(visible);
+        view.findViewById(R.id.homeBoardHeader).setVisibility(visible);
         view.findViewById(R.id.homeUpNextHeader).setVisibility(visible);
         view.findViewById(R.id.homeAddChore).setVisibility(visible);
         if (!ready) {
             adapter.submit(new ArrayList<>(), state);
+            board.submit(new ArrayList<>(), state, boardSeenUpTo);
             view.findViewById(R.id.homeNothingDue).setVisibility(View.GONE);
+            view.findViewById(R.id.homeBoardEmpty).setVisibility(View.GONE);
             return;
         }
         ((TextView) view.findViewById(R.id.homePoints)).setText(String.valueOf(me == null ? 0 : me.getChorePoints()));
@@ -125,6 +142,33 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         List<Chore> upNext = mine.subList(0, Math.min(UP_NEXT, mine.size()));
         adapter.submit(new ArrayList<>(upNext), state);
         view.findViewById(R.id.homeNothingDue).setVisibility(upNext.isEmpty() ? View.VISIBLE : View.GONE);
+
+        long owe = state.iOweCents();
+        long owed = state.owedToMeCents();
+        ((TextView) view.findViewById(R.id.homeOwe)).setText(Ui.money(owe > 0 ? owe : owed));
+        ((TextView) view.findViewById(R.id.homeOweLabel)).setText(owe > 0 ? R.string.stat_you_owe : R.string.stat_owed_to_you);
+        ((TextView) view.findViewById(R.id.homeToBuy)).setText(String.valueOf(state.toBuy().size()));
+
+        if (boardSeenUpTo == Long.MAX_VALUE) boardSeenUpTo = BoardSeen.seenUpTo(requireContext(), state.householdId);
+        List<Announcement> posts = state.announcements.subList(0, Math.min(BOARD_PREVIEW, state.announcements.size()));
+        board.submit(new ArrayList<>(posts), state, boardSeenUpTo);
+        view.findViewById(R.id.homeBoardEmpty).setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.homeBoardSeeAll).setVisibility(state.announcements.size() > BOARD_PREVIEW ? View.VISIBLE : View.GONE);
+        if (!isHidden()) BoardSeen.markSeen(requireContext(), state.householdId, state.announcements);
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        HouseholdState state = session == null ? null : session.current();
+        if (state == null || !state.isReady()) return;
+        if (hidden) {
+            // Next time Home opens, only posts after now are tagged "New".
+            boardSeenUpTo = Long.MAX_VALUE;
+        } else {
+            View view = getView();
+            if (view != null) render(view, state);
+        }
     }
 
     private static int greeting() {

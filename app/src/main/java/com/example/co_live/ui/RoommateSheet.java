@@ -14,7 +14,6 @@ import com.example.co_live.model.Chore;
 import com.example.co_live.model.Roommate;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import java.text.DateFormat;
-import java.text.NumberFormat;
 import java.util.Date;
 import java.util.List;
 
@@ -64,8 +63,10 @@ public class RoommateSheet extends BottomSheetDialogFragment {
         ((TextView) view.findViewById(R.id.sheetRoommatePoints)).setText(String.valueOf(roommate.getChorePoints()));
         List<Chore> open = state.openChoresFor(uid);
         ((TextView) view.findViewById(R.id.sheetRoommateOpen)).setText(String.valueOf(open.size()));
+        // Net position on open bills: "+" means the household owes them, "-" means they owe.
+        long balance = Math.round(roommate.getBalance() * 100);
         ((TextView) view.findViewById(R.id.sheetRoommateBalance)).setText(
-                NumberFormat.getCurrencyInstance().format(roommate.getBalance()));
+                balance > 0 ? "+" + Ui.money(balance) : Ui.money(balance));
 
         StringBuilder lines = new StringBuilder();
         Date now = new Date();

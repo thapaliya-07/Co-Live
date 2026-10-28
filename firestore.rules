@@ -1,8 +1,9 @@
 rules_version = '2';
 
 // Co-Live security rules. Deploy with: firebase deploy --only firestore:rules
-// Every client write in HouseholdRepository and ChoreRepository is checked here too, so a
-// modified app cannot read another household, join without a live invite or award itself points.
+// Every client write in the repositories (Household, Chore, Bill, Grocery, Announcement) is checked
+// here too, so a modified app cannot read another household, join without a live invite, award itself
+// points, mark its own share paid, or put other people's purchases on a bill.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -32,6 +33,10 @@ service cloud.firestore {
 
     function chorePath(hid, cid) {
       return /databases/$(database)/documents/households/$(hid)/chores/$(cid);
+    }
+
+    function billPath(hid, bid) {
+      return /databases/$(database)/documents/households/$(hid)/bills/$(bid);
     }
 
     function isMember(hid) {
@@ -228,6 +233,216 @@ service cloud.firestore {
         );
 
         allow delete: if isMember(hid) && (resource.data.createdBy == me() || isAdmin(hid));
+      }
+
+      // ---------- bills (UML Bill), written by BillRepository and GroceryRepository ----------
+      // shares: { uid: { email, amountCents, paidCents, pendingCents } }. The creator paid the bill,
+      // so their own share starts paid; everyone else pays them back through payments.
+
+      function cents(value, max) {
+        return value is int && value >= 0 && value <= max;
+      }
+
+      function validNewBill(data) {
+        let mine = data.shares[me()];
+        return data.keys().hasOnly(['title', 'category', 'totalCents', 'dueDate', 'splitType', 'paidBy',
+                'paidByEmail', 'amountPaidCents', 'status', 'shares', 'createdAt'])
+            && text(data.title, 1, 100)
+            && text(data.category, 1, 50)
+            && data.totalCents is int && data.totalCents > 0 && data.totalCents <= 1000000000
+            && data.dueDate is timestamp
+            && data.splitType in ['EQUAL', 'PERCENT', 'FIXED']
+            && data.paidBy == me()
+            && data.shares is map && data.shares.size() >= 1 && data.shares.size() <= 50
+            && me() in data.shares
+            && cents(mine.amountCents, data.totalCents)
+            && mine.paidCents == mine.amountCents
+            && mine.pendingCents == 0
+            && data.amountPaidCents == mine.amountCents
+            && data.status == (mine.amountCents >= data.totalCents ? 'SETTLED' : 'OPEN')
+            && data.createdAt == request.time;
+      }
+
+      function sharesKeptShape() {
+        return request.resource.data.shares.keys().hasOnly(resource.data.shares.keys())
+            && resource.data.shares.keys().hasOnly(request.resource.data.shares.keys());
+      }
+
+      // Recording a payment: the payer only raises their own pending amount, never past what they owe.
+      function payerRecordsPending() {
+        let before = resource.data.shares[me()];
+        let after = request.resource.data.shares[me()];
+        return resource.data.status == 'OPEN'
+            && resource.data.paidBy != me()
+            && changedOnly(['shares'])
+            && sharesKeptShape()
+            && request.resource.data.shares.diff(resource.data.shares).affectedKeys().hasOnly([me()])
+            && after.diff(before).affectedKeys().hasOnly(['pendingCents'])
+            && after.pendingCents is int
+            && after.pendingCents > before.pendingCents
+            && before.paidCents + after.pendingCents <= before.amountCents;
+      }
+
+      // Confirming or rejecting: only the payee (who paid the bill) moves money from pending to paid.
+      function payeeResolves() {
+        let data = request.resource.data;
+        return resource.data.paidBy == me()
+            && changedOnly(['shares', 'amountPaidCents', 'status', 'settledAt'])
+            && sharesKeptShape()
+            && cents(data.amountPaidCents, data.totalCents)
+            && data.amountPaidCents >= resource.data.amountPaidCents
+            && data.status in ['OPEN', 'SETTLED']
+            && (data.status == 'OPEN' || data.settledAt == request.time);
+      }
+
+      match /bills/{bid} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid) && validNewBill(request.resource.data);
+        allow update: if isMember(hid) && (
+            // editBill: details that do not change who owes what.
+            (resource.data.paidBy == me()
+                && changedOnly(['title', 'category', 'dueDate'])
+                && text(request.resource.data.title, 1, 100)
+                && text(request.resource.data.category, 1, 50)
+                && request.resource.data.dueDate is timestamp)
+            || payerRecordsPending()
+            || payeeResolves()
+        );
+        allow delete: if false;
+      }
+
+      // ---------- payments (UML Payment) ----------
+
+      match /payments/{pid} {
+        // Household-wide read: the app lists this collection and filters to the user's payments.
+        allow read: if isMember(hid);
+
+        // A payment is created in the same transaction that raises the payer's pending amount on
+        // the bill by exactly this much, and it always goes to whoever paid the bill.
+        allow create: if isMember(hid)
+            && request.resource.data.keys().hasOnly(['billId', 'billTitle', 'payerId', 'payerEmail', 'payeeId',
+                'payeeEmail', 'amountCents', 'status', 'paymentDate'])
+            && request.resource.data.payerId == me()
+            && request.resource.data.payeeId != me()
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.amountCents is int
+            && request.resource.data.amountCents > 0
+            && request.resource.data.paymentDate == request.time
+            && request.resource.data.billId is string
+            && request.resource.data.payeeId == get(billPath(hid, request.resource.data.billId)).data.paidBy
+            && getAfter(billPath(hid, request.resource.data.billId)).data.shares[me()].pendingCents
+                == get(billPath(hid, request.resource.data.billId)).data.shares[me()].pendingCents
+                    + request.resource.data.amountCents;
+
+        // Only the payee confirms or rejects a pending payment, once.
+        allow update: if isMember(hid)
+            && resource.data.payeeId == me()
+            && resource.data.status == 'PENDING'
+            && changedOnly(['status', 'resolvedAt'])
+            && request.resource.data.status in ['CONFIRMED', 'REJECTED']
+            && request.resource.data.resolvedAt == request.time;
+
+        allow delete: if false;
+      }
+
+      // ---------- groceries (UML Grocery Item): needed -> claimed -> purchased ----------
+
+      function validGrocery(data) {
+        return text(data.name, 1, 60)
+            && data.quantity is int && data.quantity >= 1 && data.quantity <= 99
+            && data.shared is bool;
+      }
+
+      // The claimer can still buy it; so can anyone once the claimer has left the household.
+      function mayBuy(hid) {
+        return resource.data.status == 'needed'
+            || resource.data.claimedBy == me()
+            || !exists(memberPath(hid, resource.data.claimedBy));
+      }
+
+      // A shared item with a price must point at a Common goods bill this user creates in the
+      // same transaction; anything else carries no bill.
+      function billLinkOk(hid) {
+        let data = request.resource.data;
+        let bid = data.get('billId', null);
+        return (bid == null && !(data.shared && data.priceCents > 0))
+            || (bid is string && data.shared && data.priceCents > 0
+                && !exists(billPath(hid, bid))
+                && getAfter(billPath(hid, bid)).data.paidBy == me()
+                && getAfter(billPath(hid, bid)).data.category == 'Common goods');
+      }
+
+      match /groceries/{gid} {
+        allow read: if isMember(hid);
+
+        allow create: if isMember(hid)
+            && request.resource.data.keys().hasOnly(['name', 'quantity', 'shared', 'addedBy', 'status', 'createdAt'])
+            && validGrocery(request.resource.data)
+            && request.resource.data.addedBy == me()
+            && request.resource.data.status == 'needed'
+            && request.resource.data.createdAt == request.time;
+
+        allow update: if isMember(hid) && resource.data.status != 'purchased' && (
+            // editItem
+            (changedOnly(['name', 'quantity', 'shared']) && validGrocery(request.resource.data))
+            // claim
+            || (resource.data.status == 'needed'
+                && changedOnly(['status', 'claimedBy'])
+                && request.resource.data.status == 'claimed'
+                && request.resource.data.claimedBy == me())
+            // unclaim: the claimer, or anyone if the claimer has left
+            || (resource.data.status == 'claimed'
+                && (resource.data.claimedBy == me() || !exists(memberPath(hid, resource.data.claimedBy)))
+                && changedOnly(['status', 'claimedBy'])
+                && request.resource.data.status == 'needed'
+                && request.resource.data.claimedBy == null)
+            // markPurchased(price)
+            || (mayBuy(hid)
+                && changedOnly(['status', 'claimedBy', 'purchasedBy', 'purchasedAt', 'priceCents', 'billId'])
+                && request.resource.data.status == 'purchased'
+                && request.resource.data.get('claimedBy', null) == null
+                && request.resource.data.purchasedBy == me()
+                && request.resource.data.purchasedAt == request.time
+                && cents(request.resource.data.priceCents, 100000000)
+                && billLinkOk(hid))
+        );
+
+        // removeItem while it is still on the list; purchases leave history only by their buyer,
+        // whoever added them, or the admin.
+        allow delete: if isMember(hid) && (
+            resource.data.status != 'purchased'
+            || resource.data.purchasedBy == me()
+            || resource.data.addedBy == me()
+            || isAdmin(hid)
+        );
+      }
+
+      // ---------- announcements (UML Announcement): the house board ----------
+
+      match /announcements/{aid} {
+        allow read: if isMember(hid);
+
+        allow create: if isMember(hid)
+            && request.resource.data.keys().hasOnly(['message', 'pinned', 'postedBy', 'createdAt'])
+            && text(request.resource.data.message, 1, 500)
+            && request.resource.data.pinned is bool
+            && request.resource.data.postedBy == me()
+            && request.resource.data.createdAt == request.time;
+
+        allow update: if isMember(hid) && (
+            // The author edits the words (and may pin while editing).
+            (resource.data.postedBy == me()
+                && changedOnly(['message', 'pinned', 'editedAt'])
+                && text(request.resource.data.message, 1, 500)
+                && request.resource.data.pinned is bool
+                && request.resource.data.editedAt == request.time)
+            // The author or the admin pins and unpins.
+            || ((resource.data.postedBy == me() || isAdmin(hid))
+                && changedOnly(['pinned'])
+                && request.resource.data.pinned is bool)
+        );
+
+        allow delete: if isMember(hid) && (resource.data.postedBy == me() || isAdmin(hid));
       }
     }
 

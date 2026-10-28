@@ -72,6 +72,7 @@
     <string name="nav_home">Home</string>
     <string name="nav_chores">Chores</string>
     <string name="nav_roommates">Roommates</string>
+    <string name="nav_grocery">Groceries</string>
     <string name="nav_bills">Bills</string>
 
     <!-- Shared -->
@@ -81,6 +82,9 @@
     <string name="delete">Delete</string>
     <string name="saving">Saving…</string>
     <string name="see_all">See all</string>
+    <string name="just_now">Just now</string>
+    <string name="former_roommate">A former roommate</string>
+    <string name="badge_new">New</string>
     <string name="offline_short">offline, will sync</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="error_offline">You seem to be offline. Try again once you\'re connected.</string>
@@ -103,6 +107,9 @@
     <string name="home_nothing_due">Nothing on your plate. Enjoy the calm.</string>
     <string name="stat_your_points">your chore points</string>
     <string name="stat_household_open">open chores at home</string>
+    <string name="stat_you_owe">you owe</string>
+    <string name="stat_owed_to_you">owed to you</string>
+    <string name="stat_to_buy">on the shopping list</string>
 
     <!-- Empty and error states -->
     <string name="empty_no_household_title">No home yet</string>
@@ -115,6 +122,8 @@
     <string name="empty_mine_body">Nothing is assigned to you right now. Check All to see what others are doing.</string>
     <string name="empty_done_title">Nothing finished yet</string>
     <string name="empty_done_body">Finished chores show up here with the points they earned.</string>
+    <string name="empty_partial_title">Some of this didn\'t load</string>
+    <string name="empty_partial_body">Your chores and roommates are fine. Check your connection and try again.</string>
 
     <!-- Chores -->
     <string name="add_chore">Add chore</string>
@@ -178,7 +187,7 @@
     <string name="roommate_no_chores">Nothing open right now.</string>
     <string name="stat_chore_points">chore points</string>
     <string name="stat_open_chores">open chores</string>
-    <string name="stat_balance">balance</string>
+    <string name="stat_balance">on open bills</string>
     <plurals name="roommate_count">
         <item quantity="one">%d roommate</item>
         <item quantity="other">%d roommates</item>
@@ -188,7 +197,170 @@
         <item quantity="other">%1$s · %2$d people</item>
     </plurals>
 
-    <!-- Bills (placeholder for the Payment and Billing component) -->
-    <string name="bills_coming_title">Bills are on the way</string>
-    <string name="bills_coming_body">Splitting bills and tracking who owes whom will live here.</string>
+
+    <!-- Bills and payments -->
+    <string name="add_bill">Add bill</string>
+    <string name="edit_bill">Edit bill</string>
+    <string name="save">Save</string>
+    <string name="bill_loading">Loading bills…</string>
+                <string name="bill_all_square">All square</string>
+    <string name="bill_you_owe">You owe %1$s</string>
+    <string name="bill_you_are_owed">You are owed %1$s</string>
+    <string name="bill_status_open">Open</string>
+    <string name="bill_status_settled">Settled</string>
+    <string name="bill_title">Title</string>
+    <string name="bill_category">Category</string>
+    <string name="bill_amount">Total amount</string>
+    <string name="bill_due_date">Due date</string>
+    <string name="bill_due_on">Due: %1$s</string>
+    <string name="bill_split_type">Split</string>
+    <string name="split_equal">Equal</string>
+    <string name="split_percent" formatted="false">Custom %</string>
+    <string name="split_fixed">Fixed amount</string>
+    <string name="bill_share_percent_hint">%1$s (%%)</string>
+    <string name="bill_share_amount_hint">%1$s ($)</string>
+    <string name="bill_share_invalid">Enter a number with up to two decimals for every share.</string>
+    <string name="bill_split_summary">Split summary:</string>
+    <string name="bill_title_error">Enter a title (up to 100 characters).</string>
+    <string name="bill_category_error">Enter a category (up to 50 characters).</string>
+    <string name="bill_amount_error">Enter an amount greater than zero, like 45.50.</string>
+    <string name="bill_edit_error">Title and category cannot be empty.</string>
+    <string name="edit_bill_message">The amount and split cannot be changed after a bill is added.</string>
+    <string name="bill_details">Category: %1$s\nTotal: %2$s\nDue: %3$s\nPaid by: %4$s\nSplit: %5$s\n\nPaid back: %6$s\nRemaining: %7$s\nStatus: %8$s</string>
+    <string name="bill_shares">Shares</string>
+    <string name="bill_payments">Payments for this bill</string>
+    <string name="share_row">%1$s\nShare %2$s · Paid %3$s · %4$s</string>
+    <string name="share_you">%1$s (you)</string>
+    <string name="share_paid">Paid</string>
+    <string name="share_paid_bill">Paid the bill</string>
+    <string name="share_pending">%1$s waiting for confirmation</string>
+    <string name="share_owes">Owes %1$s</string>
+    <string name="pay_my_share">Pay my share</string>
+    <string name="payment_amount">Amount</string>
+    <string name="payment_message">You still owe %1$s. Pay %2$s, then record the payment here so they can confirm it.</string>
+    <string name="payment_amount_error">Enter an amount between $0.01 and %1$s.</string>
+    <string name="payment_history">Payment history</string>
+    <string name="payment_none">No payments yet.</string>
+    <string name="payment_sent">You paid %1$s to %2$s</string>
+    <string name="payment_received">%2$s paid you %1$s</string>
+    <string name="payment_row">%1$s\nFor: %2$s\n%3$s · %4$s</string>
+    <string name="payment_confirm">Confirm</string>
+    <string name="payment_reject">Reject</string>
+    <string name="payment_confirm_message">Confirm you received %1$s from %2$s? Their share will be updated.</string>
+    <string name="payment_reject_message">Reject the %1$s payment from %2$s? They will need to pay again.</string>
+    <string name="payment_status_pending">Pending</string>
+    <string name="payment_status_confirmed">Confirmed</string>
+    <string name="payment_status_rejected">Rejected</string>
+    <string-array name="bill_categories">
+        <item>Rent</item>
+        <item>Utilities</item>
+        <item>Internet</item>
+        <item>Groceries</item>
+        <item>Common goods</item>
+        <item>Other</item>
+    </string-array>
+    <string name="add_bill_hint">You paid it; your roommates pay you back their share.</string>
+    <string name="bill_preview_hint">Enter an amount to see each person\'s share.</string>
+    <string name="payment_history_hint">Payments you sent or received. Confirm the ones you got so the bill can settle.</string>
+    <string name="empty_bills_title">No open bills</string>
+    <string name="empty_bills_body">Paid for something the house shares? Add it and Co-Live works out everyone\'s share.</string>
+    <string name="empty_settled_title">Nothing settled yet</string>
+    <string name="empty_settled_body">Bills move here once everyone has paid their share.</string>
+    <plurals name="payments_to_confirm">
+        <item quantity="one">%d payment is waiting for you to confirm</item>
+        <item quantity="other">%d payments are waiting for you to confirm</item>
+    </plurals>
+
+    <!-- Groceries -->
+    <string name="grocery_quick_add">Add to the list…</string>
+    <string name="grocery_add">Add item</string>
+    <string name="filter_to_buy">To buy</string>
+    <string name="filter_bought">Bought</string>
+    <string name="grocery_kind_shared">Shared</string>
+    <string name="grocery_kind_personal">Personal</string>
+    <string name="grocery_kind_personal_archived">personal</string>
+    <string name="grocery_added_by">added by %1$s</string>
+    <string name="grocery_in_your_cart">In your cart</string>
+    <string name="grocery_getting_it">%1$s is getting it</string>
+    <string name="grocery_bought_by">%1$s bought it · %2$s</string>
+    <string name="grocery_on_bill">on a bill</string>
+    <string name="grocery_on_bill_long">Shared with the house, so it was added to a Common goods bill.</string>
+    <string name="grocery_archived_long">Kept in your purchase history.</string>
+    <string name="grocery_quantity_short">×%1$d</string>
+    <string name="grocery_name_quantity">%1$s ×%2$d</string>
+    <string name="grocery_mark_bought">Mark %1$s as bought</string>
+    <string name="grocery_claim">I\'ll get it</string>
+    <string name="grocery_unclaim">Put it back on the list</string>
+    <string name="grocery_claim_named">I\'ll get %1$s</string>
+    <string name="grocery_unclaim_named">Take %1$s out of my cart</string>
+    <string name="grocery_claimed">%1$s is in your cart</string>
+    <string name="grocery_unclaimed">Back on the list for anyone</string>
+    <string name="grocery_bought_it">I bought it</string>
+    <string name="grocery_checkout">Check out</string>
+    <string name="grocery_edit">Edit item</string>
+    <string name="grocery_name">Item</string>
+    <string name="grocery_name_error">Give the item a name (up to 60 characters).</string>
+    <string name="grocery_quantity">Quantity</string>
+    <string name="grocery_less">One less</string>
+    <string name="grocery_more">One more</string>
+    <string name="grocery_shared">Shared with the house</string>
+    <string name="grocery_shared_hint">Shared things like dish soap or paper towels are split between everyone as a Common goods bill when bought.</string>
+    <string name="grocery_saved">Saved</string>
+    <string name="grocery_remove">Remove from list</string>
+    <string name="grocery_remove_title">Remove this item?</string>
+    <string name="grocery_remove_message">\"%1$s\" will come off the list for everyone.</string>
+    <string name="grocery_clear">Clear from history</string>
+    <string name="grocery_clear_title">Clear from history?</string>
+    <string name="grocery_clear_message">\"%1$s\" will no longer show under Bought. Any bill it was part of stays as it is.</string>
+    <string name="grocery_removed">%1$s removed</string>
+    <string name="grocery_open_bill">See the bill</string>
+    <string name="grocery_subtitle_cart">%1$s · %2$s</string>
+    <string name="empty_grocery_title">The list is empty</string>
+    <string name="empty_grocery_body">Type something above and press enter. Everyone at home sees it straight away.</string>
+    <string name="empty_bought_title">Nothing bought yet</string>
+    <string name="empty_bought_body">Things you and your roommates buy show up here with their price.</string>
+    <plurals name="grocery_to_buy">
+        <item quantity="one">%d thing to buy</item>
+        <item quantity="other">%d things to buy</item>
+    </plurals>
+    <plurals name="grocery_in_cart">
+        <item quantity="one">%d in your cart</item>
+        <item quantity="other">%d in your cart</item>
+    </plurals>
+    <string name="checkout_title">What did it cost?</string>
+    <string name="checkout_hint">Enter the price you paid. Leave it empty if there\'s nothing to split.</string>
+    <string name="checkout_price">Price</string>
+    <string name="checkout_price_error">Like 4.50</string>
+    <string name="checkout_save">Save purchase</string>
+    <string name="checkout_summary_shared">Shared: %1$s split between %2$d people, about %3$s each. It goes to Bills as Common goods, paid by you.</string>
+    <string name="checkout_summary_alone">Shared: %1$s. You\'re the only one at home, so there\'s nobody to split it with.</string>
+    <string name="checkout_summary_personal">Personal: %1$s, just for your records.</string>
+    <string name="checkout_summary_empty">Add prices to see what gets split.</string>
+    <string name="checkout_done">Marked as bought</string>
+    <string name="checkout_done_bill">Bought, and added to Bills for everyone</string>
+
+    <!-- House board (Announcements) -->
+    <string name="board_title">House board</string>
+    <string name="board_hint">News, reminders and house rules for everyone at home.</string>
+    <string name="board_post">Post</string>
+    <string name="board_post_title">Post to the house board</string>
+    <string name="board_edit_title">Edit post</string>
+    <string name="board_message_hint">What should everyone know?</string>
+    <string name="board_message_error">Write a message (up to 500 characters).</string>
+    <string name="board_pin_switch">Pin to the top</string>
+    <string name="board_posted">Posted for everyone</string>
+    <string name="board_saved">Post updated</string>
+    <string name="board_new">New</string>
+    <string name="board_pinned">Pinned</string>
+    <string name="board_edited">edited</string>
+    <string name="board_empty">Nothing here yet. Post a reminder, a heads-up about a visitor, or a house rule.</string>
+    <string name="board_empty_short">Nothing on the board yet. Tap Post to share news with everyone.</string>
+    <string name="board_edit">Edit</string>
+    <string name="board_pin">Pin to the top</string>
+    <string name="board_unpin">Unpin</string>
+    <string name="board_pinned_done">Pinned for everyone</string>
+    <string name="board_unpinned">Unpinned</string>
+    <string name="board_delete_title">Delete this post?</string>
+    <string name="board_delete_message">It will be removed from the board for everyone.</string>
+    <string name="board_deleted">Post deleted</string>
 </resources>
