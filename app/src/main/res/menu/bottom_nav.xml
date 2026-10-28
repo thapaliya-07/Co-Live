@@ -9,11 +9,15 @@
         android:icon="@drawable/ic_chores"
         android:title="@string/nav_chores" />
     <item
-        android:id="@+id/nav_roommates"
-        android:icon="@drawable/ic_people"
-        android:title="@string/nav_roommates" />
+        android:id="@+id/nav_grocery"
+        android:icon="@drawable/ic_cart"
+        android:title="@string/nav_grocery" />
     <item
         android:id="@+id/nav_bills"
         android:icon="@drawable/ic_bills"
         android:title="@string/nav_bills" />
+    <item
+        android:id="@+id/nav_roommates"
+        android:icon="@drawable/ic_people"
+        android:title="@string/nav_roommates" />
 </menu>

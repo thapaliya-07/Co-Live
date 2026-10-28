@@ -1,6 +1,7 @@
 # Co-Live
 
-Android app for people who share a home: households, roommates, chores, and (coming) bills.
+Android app for people who share a home: households, roommates, chores, bills and payments, a shared
+grocery list and a house board.
 Java, Activities + Fragments, Material 3, Firebase Auth and Cloud Firestore.
 
 ## Run the app
@@ -33,10 +34,16 @@ cd firestore-tests && npm install && npm test
 | App shell and tabs | `MainActivity`, `ui/SessionViewModel` (one live view of the household for every tab) |
 | Roommates | `ui/RoommatesFragment`, `ui/RoommateSheet`, `model/Roommate` |
 | Chores | `ui/ChoresFragment`, `ui/AddChoreSheet`, `data/ChoreRepository`, `chore/ChoreScheduler` |
-| Bills (placeholder) | `ui/BillsFragment` |
+| Bills and payments | `ui/BillsFragment`, `AddBillActivity`, `BillDetailActivity`, `PaymentsActivity`, `data/BillRepository`, `data/BillSplitter` |
+| Groceries | `ui/GroceryFragment`, `ui/GrocerySheet`, `ui/CheckoutSheet`, `data/GroceryRepository`, `model/GroceryItem` |
+| House board (Announcements) | `ui/BoardSheet`, `ui/PostSheet`, board section of `ui/HomeFragment`, `data/AnnouncementRepository` |
 
-Firestore layout: `users/{uid}`, `households/{hid}`, `households/{hid}/members/{uid}` (a Roommate),
-`households/{hid}/chores/{choreId}`, `householdInvites/{code}`.
+Firestore layout: `users/{uid}`, `households/{hid}`, `householdInvites/{code}`, and under each household
+`members/{uid}` (a Roommate), `chores/{id}`, `bills/{id}`, `payments/{id}`, `groceries/{id}`, `announcements/{id}`.
+
+Buying shared grocery items creates one "Common goods" bill, split equally and paid by the buyer, in the
+same transaction that marks the items bought. The rules only accept that link when the bill is new and
+belongs to the buyer.
 
 Colors, type and shapes come from the theme (`values/themes.xml`, `values/styles.xml`, `values*/colors.xml`).
 Use `?attr/textAppearance…` and `?attr/color…` in layouts rather than fixed styles or hex colors.

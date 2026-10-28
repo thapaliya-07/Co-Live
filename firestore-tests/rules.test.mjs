@@ -1,10 +1,12 @@
 // Run from this folder: npm install && npm test   (needs Java 11+ for the emulator)
-// Each test repeats a write the app makes in HouseholdRepository / ChoreRepository.
+// Each test repeats a write the app makes in HouseholdRepository, ChoreRepository, BillRepository,
+// GroceryRepository and AnnouncementRepository.
 import { test, before, beforeEach, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, getDocs, setDoc, collection, runTransaction, serverTimestamp, Timestamp, deleteDoc, query, where,
+  doc, getDoc, getDocs, setDoc, updateDoc, collection, runTransaction, serverTimestamp, Timestamp, deleteDoc, query,
+  where, deleteField,
 } from 'firebase/firestore';
 
 let env;
@@ -208,4 +210,249 @@ test('only the creator or the admin deletes a chore', async () => {
   const cid = await addChore(db('alice'), 'alice', 'bob');
   await assertFails(deleteDoc(doc(db('bob'), 'households', HID, 'chores', cid)));
   await assertSucceeds(deleteDoc(doc(db('alice'), 'households', HID, 'chores', cid)));
+});
+
+// ---------- Bills and payments (BillRepository) ----------
+
+const billsOf = (fs) => collection(fs, 'households', HID, 'bills');
+
+// BillRepository.addBill: the creator paid, so their share starts paid.
+function addBill(fs, uid, { total = 3000, shares = { alice: 1500, bob: 1500 }, category = 'Utilities', extra = {} } = {}) {
+  const ref = doc(billsOf(fs));
+  const map = {};
+  for (const [member, amount] of Object.entries(shares)) {
+    map[member] = { email: `${member}@example.com`, amountCents: amount, paidCents: member === uid ? amount : 0, pendingCents: 0 };
+  }
+  const paid = shares[uid] || 0;
+  return setDoc(ref, {
+    title: 'Power', category, totalCents: total, dueDate: Timestamp.fromDate(new Date()), splitType: 'EQUAL',
+    paidBy: uid, paidByEmail: `${uid}@example.com`, amountPaidCents: paid, status: paid >= total ? 'SETTLED' : 'OPEN',
+    shares: map, createdAt: serverTimestamp(), ...extra,
+  }).then(() => ref.id);
+}
+
+// BillRepository.makePayment
+function pay(fs, uid, bid, amount, { pendingDelta = amount, payee } = {}) {
+  return runTransaction(fs, async (tx) => {
+    const bill = await tx.get(doc(fs, 'households', HID, 'bills', bid));
+    const share = bill.data().shares[uid];
+    tx.update(bill.ref, `shares.${uid}.pendingCents`, share.pendingCents + pendingDelta);
+    tx.set(doc(collection(fs, 'households', HID, 'payments')), {
+      billId: bid, billTitle: bill.data().title, payerId: uid, payerEmail: `${uid}@example.com`,
+      payeeId: payee || bill.data().paidBy, payeeEmail: bill.data().paidByEmail, amountCents: amount, status: 'PENDING',
+      paymentDate: serverTimestamp(),
+    });
+  });
+}
+
+// BillRepository.confirmPayment / rejectPayment
+function resolve(fs, pid, confirm) {
+  return runTransaction(fs, async (tx) => {
+    const payment = await tx.get(doc(fs, 'households', HID, 'payments', pid));
+    const { payerId, amountCents, billId } = payment.data();
+    const bill = await tx.get(doc(fs, 'households', HID, 'bills', billId));
+    const share = bill.data().shares[payerId];
+    const changes = { [`shares.${payerId}.pendingCents`]: Math.max(0, share.pendingCents - amountCents) };
+    if (confirm) {
+      changes[`shares.${payerId}.paidCents`] = share.paidCents + amountCents;
+      changes.amountPaidCents = bill.data().amountPaidCents + amountCents;
+      const settled = Object.entries(bill.data().shares)
+        .every(([u, s]) => (u === payerId ? share.paidCents + amountCents : s.paidCents) >= s.amountCents);
+      if (settled) { changes.status = 'SETTLED'; changes.settledAt = serverTimestamp(); }
+    }
+    tx.update(bill.ref, changes);
+    tx.update(payment.ref, { status: confirm ? 'CONFIRMED' : 'REJECTED', resolvedAt: serverTimestamp() });
+  });
+}
+
+async function onlyPayment(fs) {
+  const all = await getDocs(collection(fs, 'households', HID, 'payments'));
+  return all.docs[0].id;
+}
+
+test('members add bills they paid; nobody adds one in someone else\'s name', async () => {
+  await houseWithTwo();
+  await assertSucceeds(addBill(db('alice'), 'alice'));
+  await assertFails(addBill(db('mallory'), 'mallory', { shares: { mallory: 3000 } }));
+  // Claiming Alice paid, or that Bob's share is already paid.
+  const fs = db('bob');
+  await assertFails(setDoc(doc(billsOf(fs)), {
+    title: 'Fake', category: 'Other', totalCents: 1000, dueDate: Timestamp.now(), splitType: 'EQUAL', paidBy: 'alice',
+    paidByEmail: 'a', amountPaidCents: 500, status: 'OPEN', createdAt: serverTimestamp(),
+    shares: { alice: { email: 'a', amountCents: 500, paidCents: 500, pendingCents: 0 },
+      bob: { email: 'b', amountCents: 500, paidCents: 0, pendingCents: 0 } },
+  }));
+  await assertFails(addBill(db('bob'), 'bob', { extra: { amountPaidCents: 3000 } }));
+  await assertFails(addBill(db('alice'), 'alice', { total: 0 }));
+});
+
+test('paying a share: pending first, then the payee confirms and the bill settles', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1500));
+  const pid = await onlyPayment(db('bob'));
+  await assertFails(resolve(db('bob'), pid, true));
+  await assertSucceeds(resolve(db('alice'), pid, true));
+  const bill = await getDoc(doc(db('alice'), 'households', HID, 'bills', bid));
+  if (bill.data().status !== 'SETTLED') throw new Error(`expected SETTLED, got ${bill.data().status}`);
+  await assertFails(resolve(db('alice'), pid, false));
+});
+
+test('a rejected payment can be paid again', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1000));
+  await assertSucceeds(resolve(db('alice'), await onlyPayment(db('bob')), false));
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1500));
+});
+
+test('payers cannot mark their own share paid, overpay, or pay someone else', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');
+  const fs = db('bob');
+  await assertFails(updateDoc(doc(fs, 'households', HID, 'bills', bid), { 'shares.bob.paidCents': 1500 }));
+  await assertFails(updateDoc(doc(fs, 'households', HID, 'bills', bid), { status: 'SETTLED' }));
+  await assertFails(updateDoc(doc(fs, 'households', HID, 'bills', bid), { title: 'Mine now' }));
+  await assertFails(pay(fs, 'bob', bid, 1600));
+  await assertFails(pay(fs, 'bob', bid, 1500, { pendingDelta: 100 }));
+  await assertFails(pay(fs, 'bob', bid, 1500, { payee: 'bob' }));
+  await assertFails(pay(db('alice'), 'alice', bid, 100));
+});
+
+test('only the payer edits a bill\'s details, and never the amount', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');
+  await assertSucceeds(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), { title: 'Electricity', category: 'Utilities' }));
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), { totalCents: 1 }));
+  await assertFails(deleteDoc(doc(db('alice'), 'households', HID, 'bills', bid)));
+  await assertFails(getDocs(billsOf(db('mallory'))));
+});
+
+// ---------- Groceries (GroceryRepository) ----------
+
+const groceriesOf = (fs) => collection(fs, 'households', HID, 'groceries');
+
+function addItem(fs, uid, extra = {}) {
+  const ref = doc(groceriesOf(fs));
+  return setDoc(ref, { name: 'Dish soap', quantity: 1, shared: true, addedBy: uid, status: 'needed',
+    createdAt: serverTimestamp(), ...extra }).then(() => ref.id);
+}
+
+// GroceryRepository.purchase: items bought, shared ones on one Common goods bill.
+function checkout(fs, uid, items, { category = 'Common goods', billPaidBy = uid, linkBill = true } = {}) {
+  return runTransaction(fs, async (tx) => {
+    const snaps = [];
+    for (const { id } of items) snaps.push(await tx.get(doc(fs, 'households', HID, 'groceries', id)));
+    const shared = items.filter((it, i) => snaps[i].data().shared).reduce((sum, it) => sum + it.price, 0);
+    const billRef = doc(billsOf(fs));
+    if (shared > 0) {
+      const half = shared / 2;
+      tx.set(billRef, {
+        title: 'Dish soap', category, totalCents: shared, dueDate: Timestamp.now(), splitType: 'EQUAL',
+        paidBy: billPaidBy, paidByEmail: `${uid}@example.com`, amountPaidCents: half, status: 'OPEN', createdAt: serverTimestamp(),
+        shares: { alice: { email: 'a', amountCents: half, paidCents: uid === 'alice' ? half : 0, pendingCents: 0 },
+          bob: { email: 'b', amountCents: half, paidCents: uid === 'bob' ? half : 0, pendingCents: 0 } },
+      });
+    }
+    items.forEach((it, i) => {
+      const onBill = snaps[i].data().shared && it.price > 0 && linkBill;
+      tx.update(snaps[i].ref, { status: 'purchased', purchasedBy: uid, purchasedAt: serverTimestamp(), priceCents: it.price,
+        claimedBy: null, billId: onBill ? billRef.id : null });
+    });
+  });
+}
+
+test('the list is shared within the household only', async () => {
+  await houseWithTwo();
+  const gid = await assertSucceeds(addItem(db('bob'), 'bob'));
+  await assertSucceeds(getDocs(groceriesOf(db('alice'))));
+  await assertFails(getDocs(groceriesOf(db('mallory'))));
+  await assertFails(addItem(db('mallory'), 'mallory'));
+  await assertFails(addItem(db('bob'), 'alice'));
+  await assertFails(addItem(db('bob'), 'bob', { status: 'purchased' }));
+  await assertFails(addItem(db('bob'), 'bob', { quantity: 0 }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'households', HID, 'groceries', gid), { name: 'Dish soap (lemon)', quantity: 2, shared: true }));
+});
+
+test('claim and unclaim: one buyer at a time', async () => {
+  await houseWithTwo();
+  const gid = await addItem(db('alice'), 'alice');
+  const ref = (fs) => doc(fs, 'households', HID, 'groceries', gid);
+  await assertFails(updateDoc(ref(db('alice')), { status: 'claimed', claimedBy: 'bob' }));
+  await assertSucceeds(updateDoc(ref(db('bob')), { status: 'claimed', claimedBy: 'bob' }));
+  await assertFails(updateDoc(ref(db('alice')), { status: 'claimed', claimedBy: 'alice' }));
+  await assertFails(updateDoc(ref(db('alice')), { status: 'needed', claimedBy: null }));
+  await assertFails(checkout(db('alice'), 'alice', [{ id: gid, price: 400 }]));
+  await assertSucceeds(updateDoc(ref(db('bob')), { status: 'needed', claimedBy: null }));
+});
+
+test('buying shared items makes one Common goods bill paid by the buyer', async () => {
+  await houseWithTwo();
+  const soap = await addItem(db('alice'), 'alice');
+  const towels = await addItem(db('alice'), 'alice', { name: 'Paper towels' });
+  const snack = await addItem(db('bob'), 'bob', { name: 'Chips', shared: false });
+  await updateDoc(doc(db('bob'), 'households', HID, 'groceries', soap), { status: 'claimed', claimedBy: 'bob' });
+  await assertSucceeds(checkout(db('bob'), 'bob', [{ id: soap, price: 400 }, { id: towels, price: 600 }, { id: snack, price: 250 }]));
+  const bills = await getDocs(billsOf(db('alice')));
+  if (bills.size !== 1 || bills.docs[0].data().totalCents !== 1000) throw new Error('expected one $10.00 bill');
+  // Bought items are history: they cannot be bought or edited again.
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'groceries', soap), { name: 'Other' }));
+});
+
+test('a purchase cannot point at someone else\'s bill or skip the bill', async () => {
+  await houseWithTwo();
+  const a = await addItem(db('alice'), 'alice');
+  await assertFails(checkout(db('bob'), 'bob', [{ id: a, price: 400 }], { category: 'Rent' }));
+  await assertFails(checkout(db('bob'), 'bob', [{ id: a, price: 400 }], { linkBill: false }));
+  // Personal items and free shared items carry no bill.
+  const b = await addItem(db('alice'), 'alice', { shared: false });
+  await assertSucceeds(checkout(db('bob'), 'bob', [{ id: b, price: 300 }]));
+  const c = await addItem(db('alice'), 'alice');
+  await assertSucceeds(checkout(db('bob'), 'bob', [{ id: c, price: 0 }]));
+});
+
+test('items come off the list while open; history only by buyer, adder or admin', async () => {
+  await houseWithTwo();
+  const open = await addItem(db('alice'), 'alice');
+  await assertSucceeds(deleteDoc(doc(db('bob'), 'households', HID, 'groceries', open)));
+  await join(db('carol'), 'carol');
+  const bought = await addItem(db('bob'), 'bob', { shared: false });
+  await checkout(db('bob'), 'bob', [{ id: bought, price: 100 }]);
+  await assertFails(deleteDoc(doc(db('carol'), 'households', HID, 'groceries', bought)));
+  await assertSucceeds(deleteDoc(doc(db('alice'), 'households', HID, 'groceries', bought)));
+});
+
+// ---------- House board (AnnouncementRepository) ----------
+
+const boardOf = (fs) => collection(fs, 'households', HID, 'announcements');
+
+function post(fs, uid, extra = {}) {
+  const ref = doc(boardOf(fs));
+  return setDoc(ref, { message: 'Maintenance coming Friday', pinned: false, postedBy: uid, createdAt: serverTimestamp(), ...extra })
+    .then(() => ref.id);
+}
+
+test('members post to their own board only', async () => {
+  await houseWithTwo();
+  await assertSucceeds(post(db('bob'), 'bob'));
+  await assertSucceeds(getDocs(boardOf(db('alice'))));
+  await assertFails(getDocs(boardOf(db('mallory'))));
+  await assertFails(post(db('mallory'), 'mallory'));
+  await assertFails(post(db('bob'), 'alice'));
+  await assertFails(post(db('bob'), 'bob', { message: '' }));
+  await assertFails(post(db('bob'), 'bob', { message: 'x'.repeat(501) }));
+});
+
+test('the author edits; the author or admin pins and deletes', async () => {
+  await houseWithTwo();
+  await join(db('carol'), 'carol');
+  const aid = await post(db('bob'), 'bob');
+  const ref = (fs) => doc(fs, 'households', HID, 'announcements', aid);
+  await assertSucceeds(updateDoc(ref(db('bob')), { message: 'Maintenance moved to Saturday', pinned: true, editedAt: serverTimestamp() }));
+  await assertFails(updateDoc(ref(db('alice')), { message: 'Edited by admin', editedAt: serverTimestamp() }));
+  await assertFails(updateDoc(ref(db('carol')), { pinned: false }));
+  await assertSucceeds(updateDoc(ref(db('alice')), { pinned: false }));
+  await assertFails(updateDoc(ref(db('bob')), { postedBy: 'carol' }));
+  await assertFails(deleteDoc(ref(db('carol'))));
+  await assertSucceeds(deleteDoc(ref(db('alice'))));
 });

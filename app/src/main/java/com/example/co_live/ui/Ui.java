@@ -2,6 +2,7 @@ package com.example.co_live.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.text.format.DateUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.TextView;
@@ -11,10 +12,13 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.co_live.R;
 import com.example.co_live.chore.ChoreScheduler;
+import com.example.co_live.data.BillSplitter;
 import com.example.co_live.model.Chore;
 import com.example.co_live.model.Roommate;
 import java.text.DateFormat;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.TimeZone;
 
 /** Small view helpers shared by the tabs, so every screen looks and behaves the same. */
 public final class Ui {
@@ -67,6 +71,45 @@ public final class Ui {
 
     public static String pointsLabel(Context context, int points) {
         return context.getResources().getQuantityString(R.plurals.points, points, points);
+    }
+
+    public static String money(long cents) {
+        return cents < 0 ? "-" + BillSplitter.format(-cents) : BillSplitter.format(cents);
+    }
+
+    /** Bill due dates are stored as UTC midnight (from the date picker), so read them in UTC. */
+    public static String utcDay(Date date) {
+        if (date == null) return "";
+        DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(date);
+    }
+
+    /** True when a UTC-midnight due date is before today's date here. */
+    public static boolean utcDayPassed(Date date, Date now) {
+        if (date == null) return false;
+        Calendar today = Calendar.getInstance();
+        today.setTime(now);
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(today.get(Calendar.YEAR), today.get(Calendar.MONTH), today.get(Calendar.DAY_OF_MONTH));
+        return date.getTime() < utc.getTimeInMillis();
+    }
+
+    /** "Just now", "5 min. ago", "Yesterday": how long ago something was posted. */
+    public static CharSequence timeAgo(Context context, Date date, Date now) {
+        if (date == null || now.getTime() - date.getTime() < DateUtils.MINUTE_IN_MILLIS) {
+            return context.getString(R.string.just_now);
+        }
+        return DateUtils.getRelativeTimeSpanString(date.getTime(), now.getTime(),
+                DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE);
+    }
+
+    /** First name of a roommate, "You" for me, or a neutral word for someone who has left. */
+    public static String who(Context context, HouseholdState state, String uid) {
+        if (uid != null && uid.equals(state.myUid)) return context.getString(R.string.chore_you);
+        Roommate roommate = state.roommate(uid);
+        return roommate != null ? roommate.getFirstName() : context.getString(R.string.former_roommate);
     }
 
     public static void confirmTap(View view) {
