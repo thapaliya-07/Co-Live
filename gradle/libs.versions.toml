@@ -3,6 +3,8 @@ agp = "9.4.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
+testCore = "1.5.0"
+testRunner = "1.5.2"
 appcompat = "1.6.1"
 material = "1.12.0"
 activityKtx = "1.8.0"
@@ -19,6 +21,8 @@ coreSplashscreen = "1.0.1"
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
+test-runner = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }

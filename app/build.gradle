@@ -26,6 +26,10 @@ android {
             }
         }
     }
+    testOptions {
+        // Espresso taps are reliable only without window and transition animations.
+        animationsDisabled = true
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
@@ -47,4 +51,6 @@ dependencies {
     testImplementation libs.junit
     androidTestImplementation libs.espresso.core
     androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.test.core
+    androidTestImplementation libs.test.runner
 }
