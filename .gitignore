@@ -18,3 +18,6 @@ local.properties
 firestore-tests/node_modules
 firestore-debug.log
 firebase-debug.log
+
+# Load test
+loadtest/node_modules
