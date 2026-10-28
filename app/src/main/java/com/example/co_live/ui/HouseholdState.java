@@ -1,6 +1,6 @@
 package com.example.co_live.ui;
 
-import com.example.co_live.data.BillRepository;
+import com.example.co_live.data.BillLedger;
 import com.example.co_live.model.Announcement;
 import com.example.co_live.model.Chore;
 import com.example.co_live.model.GroceryItem;
@@ -137,8 +137,8 @@ public final class HouseholdState {
     public long iOweCents() {
         long total = 0;
         for (DocumentSnapshot bill : bills) {
-            if (!BillRepository.OPEN.equals(bill.getString("status")) || isMine(bill)) continue;
-            total += BillRepository.remaining(BillRepository.share(bill, myUid));
+            Map<String, Object> data = bill.getData();
+            if (BillLedger.isOpen(data)) total += BillLedger.owedBy(data, myUid);
         }
         return total;
     }
@@ -147,27 +147,15 @@ public final class HouseholdState {
     public long owedToMeCents() {
         long total = 0;
         for (DocumentSnapshot bill : bills) {
-            if (!BillRepository.OPEN.equals(bill.getString("status")) || !isMine(bill)) continue;
-            total += owedOn(bill);
+            Map<String, Object> data = bill.getData();
+            if (BillLedger.isOpen(data) && BillLedger.isPaidBy(data, myUid)) total += BillLedger.owedToPayer(data);
         }
         return total;
     }
 
     /** My position on one bill: negative when I owe, positive when I am owed. */
     public long myPositionCents(DocumentSnapshot bill) {
-        return isMine(bill) ? owedOn(bill) : -BillRepository.remaining(BillRepository.share(bill, myUid));
-    }
-
-    private long owedOn(DocumentSnapshot bill) {
-        long total = 0;
-        for (Map.Entry<String, Object> entry : BillRepository.shares(bill).entrySet()) {
-            if (!entry.getKey().equals(myUid)) total += BillRepository.remaining(BillRepository.asMap(entry.getValue()));
-        }
-        return total;
-    }
-
-    private boolean isMine(DocumentSnapshot bill) {
-        return myUid != null && myUid.equals(bill.getString("paidBy"));
+        return BillLedger.position(bill.getData(), myUid);
     }
 
     // ---------- Board ----------

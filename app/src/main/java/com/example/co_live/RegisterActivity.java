@@ -8,6 +8,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.co_live.data.Validation;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -48,14 +49,15 @@ public class RegisterActivity extends AuthActivity {
         if (text(R.id.fullNameInput).trim().isEmpty()) {
             fullNameLayout.setError(getString(R.string.error_required));
             valid = false;
-        } else if (text(R.id.fullNameInput).trim().length() > 60) {
+        } else if (!Validation.fullName(text(R.id.fullNameInput).trim())) {
             fullNameLayout.setError(getString(R.string.error_name_length));
             valid = false;
         }
         if (text(R.id.phoneInput).trim().isEmpty()) {
             phoneLayout.setError(getString(R.string.error_required));
             valid = false;
-        } else if (!Patterns.PHONE.matcher(text(R.id.phoneInput).trim()).matches()) {
+        } else if (!Validation.phoneLength(text(R.id.phoneInput).trim())
+                || !Patterns.PHONE.matcher(text(R.id.phoneInput).trim()).matches()) {
             phoneLayout.setError(getString(R.string.error_phone));
             valid = false;
         }
@@ -71,7 +73,7 @@ public class RegisterActivity extends AuthActivity {
         if (password.isEmpty()) {
             passwordLayout.setError(getString(R.string.error_required));
             valid = false;
-        } else if (password.length() < 8) {
+        } else if (!Validation.password(password)) {
             passwordLayout.setError(getString(R.string.error_password_length));
             valid = false;
         }

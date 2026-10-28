@@ -41,4 +41,33 @@ public class InviteCodesTest {
         assertEquals("K7QM-3XPA", InviteCodes.format("K7QM3XPA"));
         assertEquals("ABC", InviteCodes.format("ABC"));
     }
+
+    @Test
+    public void alphabetHasNoLookAlikes() {
+        assertEquals(31, InviteCodes.ALPHABET.length());
+        for (char c : "01ILO".toCharArray()) assertEquals(-1, InviteCodes.ALPHABET.indexOf(c));
+    }
+
+    @Test
+    public void everyLetterCanAppear() {
+        Random random = new Random(7);
+        StringBuilder seen = new StringBuilder();
+        for (int i = 0; i < 2000; i++) seen.append(InviteCodes.generate(random));
+        for (char c : InviteCodes.ALPHABET.toCharArray()) assertTrue("missing " + c, seen.indexOf(String.valueOf(c)) >= 0);
+    }
+
+    @Test
+    public void typedCodesWorkAfterNormalizing() {
+        assertTrue(InviteCodes.isValid(InviteCodes.normalize("k7qm-3xpa")));
+        assertTrue(InviteCodes.isValid(InviteCodes.normalize(InviteCodes.format("K7QM3XPA"))));
+        assertFalse(InviteCodes.isValid(InviteCodes.normalize("k7qm_3xpa")));
+        assertFalse(InviteCodes.isValid(""));
+        assertFalse(InviteCodes.isValid(null));
+        assertFalse("lowercase only after normalize", InviteCodes.isValid("k7qm3xpa"));
+    }
+
+    @Test
+    public void formatHandlesNull() {
+        assertEquals("", InviteCodes.format(null));
+    }
 }

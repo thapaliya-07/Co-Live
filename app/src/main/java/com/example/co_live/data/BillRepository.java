@@ -87,28 +87,13 @@ public class BillRepository {
     static Map<String, Object> newBill(FirebaseUser user, String title, String category, long totalCents,
             Date dueDate, BillSplitter.SplitType splitType, List<Member> members, long[] shareCents)
             throws FirebaseFirestoreException {
-        if (members.size() != shareCents.length) {
-            throw error("Shares do not match members.", FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+        Map<String, Object> shares;
+        try {
+            shares = BillLedger.newShares(user.getUid(), members, shareCents);
+        } catch (IllegalArgumentException e) {
+            throw error(e.getMessage(), FirebaseFirestoreException.Code.INVALID_ARGUMENT);
         }
-        Map<String, Object> shares = new HashMap<>();
-        long paid = 0;
-        boolean creatorIncluded = false;
-        for (int i = 0; i < members.size(); i++) {
-            Member member = members.get(i);
-            boolean creator = member.uid.equals(user.getUid());
-            creatorIncluded |= creator;
-            long amount = shareCents[i];
-            Map<String, Object> share = new HashMap<>();
-            share.put("email", member.email);
-            share.put("amountCents", amount);
-            share.put("paidCents", creator ? amount : 0L);
-            share.put("pendingCents", 0L);
-            shares.put(member.uid, share);
-            if (creator) paid += amount;
-        }
-        if (!creatorIncluded) {
-            throw error("You must be part of the split.", FirebaseFirestoreException.Code.INVALID_ARGUMENT);
-        }
+        long paid = BillLedger.paidCents(shares);
         Map<String, Object> data = new HashMap<>();
         data.put("title", title);
         data.put("category", category);
@@ -118,7 +103,7 @@ public class BillRepository {
         data.put("paidBy", user.getUid());
         data.put("paidByEmail", user.getEmail());
         data.put("amountPaidCents", paid);
-        data.put("status", paid >= totalCents ? SETTLED : OPEN);
+        data.put("status", BillLedger.statusFor(totalCents, paid));
         data.put("shares", shares);
         data.put("createdAt", FieldValue.serverTimestamp());
         return data;
@@ -150,19 +135,19 @@ public class BillRepository {
         return db.runTransaction(tx -> {
             DocumentSnapshot snapshot = tx.get(bill);
             if (!snapshot.exists()) throw error("Bill not found.", FirebaseFirestoreException.Code.NOT_FOUND);
-            if (!OPEN.equals(snapshot.getString("status"))) {
-                throw error("This bill is already settled.", FirebaseFirestoreException.Code.FAILED_PRECONDITION);
-            }
             String payee = snapshot.getString("paidBy");
             Map<String, Object> share = share(snapshot, user.getUid());
-            if (share == null || user.getUid().equals(payee)) {
-                throw error("You do not owe anything on this bill.",
-                        FirebaseFirestoreException.Code.FAILED_PRECONDITION);
-            }
-            long remaining = cents(share, "amountCents") - cents(share, "paidCents") - cents(share, "pendingCents");
-            if (amountCents <= 0 || amountCents > remaining) {
-                throw error("Enter an amount up to your remaining share.",
-                        FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+            switch (BillLedger.checkPayment(snapshot.getData(), user.getUid(), amountCents)) {
+                case SETTLED:
+                    throw error("This bill is already settled.", FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+                case NOTHING_OWED:
+                    throw error("You do not owe anything on this bill.",
+                            FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+                case BAD_AMOUNT:
+                    throw error("Enter an amount up to your remaining share.",
+                            FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+                default:
+                    break;
             }
             tx.update(bill, FieldPath.of("shares", user.getUid(), "pendingCents"),
                     cents(share, "pendingCents") + amountCents);
@@ -217,17 +202,8 @@ public class BillRepository {
             Map<String, Object> share = billSnapshot.exists() ? share(billSnapshot, payer) : null;
             if (share == null) throw error("Bill not found.", FirebaseFirestoreException.Code.NOT_FOUND);
 
-            Map<String, Object> changes = new HashMap<>();
-            changes.put("shares." + payer + ".pendingCents", Math.max(0, cents(share, "pendingCents") - amount));
-            if (confirm) {
-                long paid = cents(share, "paidCents") + amount;
-                changes.put("shares." + payer + ".paidCents", paid);
-                changes.put("amountPaidCents", cents(billSnapshot.getData(), "amountPaidCents") + amount);
-                if (allSharesPaid(billSnapshot, payer, paid)) {
-                    changes.put("status", SETTLED);
-                    changes.put("settledAt", FieldValue.serverTimestamp());
-                }
-            }
+            Map<String, Object> changes = BillLedger.resolve(billSnapshot.getData(), payer, amount, confirm);
+            if (changes.containsKey("status")) changes.put("settledAt", FieldValue.serverTimestamp());
             tx.update(bill, changes);
             tx.update(payment, "status", confirm ? CONFIRMED : REJECTED,
                     "resolvedAt", FieldValue.serverTimestamp());
@@ -235,43 +211,25 @@ public class BillRepository {
         });
     }
 
-    private static boolean allSharesPaid(DocumentSnapshot bill, String updatedUid, long updatedPaid) {
-        Map<String, Object> shares = shares(bill);
-        for (Map.Entry<String, Object> entry : shares.entrySet()) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> share = (Map<String, Object>) entry.getValue();
-            long paid = entry.getKey().equals(updatedUid) ? updatedPaid : cents(share, "paidCents");
-            if (paid < cents(share, "amountCents")) return false;
-        }
-        return true;
-    }
-
-    @SuppressWarnings("unchecked")
     public static Map<String, Object> shares(DocumentSnapshot bill) {
-        Object value = bill.get("shares");
-        return value instanceof Map ? (Map<String, Object>) value : new HashMap<>();
+        return BillLedger.shares(bill.getData());
     }
 
-    @SuppressWarnings("unchecked")
     public static Map<String, Object> share(DocumentSnapshot bill, String uid) {
-        Object value = shares(bill).get(uid);
-        return value instanceof Map ? (Map<String, Object>) value : null;
+        return BillLedger.share(bill.getData(), uid);
     }
 
     /** Roommate.viewBalance(): what is unpaid on a share; pending payments count until confirmed. */
     public static long remaining(Map<String, Object> share) {
-        if (share == null) return 0;
-        return Math.max(0, cents(share, "amountCents") - cents(share, "paidCents"));
+        return BillLedger.remaining(share);
     }
 
-    @SuppressWarnings("unchecked")
     public static Map<String, Object> asMap(Object value) {
-        return value instanceof Map ? (Map<String, Object>) value : null;
+        return BillLedger.asMap(value);
     }
 
     public static long cents(Map<String, Object> data, String key) {
-        Object value = data == null ? null : data.get(key);
-        return value instanceof Number ? ((Number) value).longValue() : 0;
+        return BillLedger.cents(data, key);
     }
 
     private static FirebaseFirestoreException signedOut() {
