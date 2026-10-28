@@ -23,6 +23,41 @@ app's rules: bill splits and settling (`BillSplitter`, `BillLedger`), chore assi
 Keep screen code thin: put a new rule in one of those plain Java classes and add a test next to it.
 `Validation` limits must match `firestore.rules`.
 
+### Integration tests (whole app, on the Android emulator)
+
+`app/src/androidTest` runs the real app on a phone or emulator against local Firebase emulators, so it never
+touches the team's real data. 38 tests:
+
+| Test | What it proves |
+| --- | --- |
+| `integration/HouseholdFlowTest` | Create a home, join with the invite code (typed any way), bad codes, one home at a time, new code kills the old one, admin hand-over, leaving |
+| `integration/ChoreFlowTest` | Fair assignment, points credited once, weekly chores come back for the other roommate, claiming, deleting, a leaving roommate's chores handed over |
+| `integration/GroceryBillFlowTest` | A shopping trip becomes one Common goods bill, a roommate pays, the buyer confirms until settled, rejected payments, double-buying blocked |
+| `integration/BoardFlowTest` | Posting, author-only edits, admin pins and removes, limits |
+| `integration/LiveHouseholdTest` | Every tab's live feed passes the security rules and updates without a refresh |
+| `AppJourneyTest` | Taps real screens: sign up, create a home, every tab, add a chore, log out, log in, error messages |
+
+Outsiders being refused is checked in each area too.
+
+1. Start the emulators and leave this window open (needs Java 11+ and Node 18+):
+   ```
+   cd firestore-tests
+   npm install
+   npm run emulators
+   ```
+2. Start the Pixel emulator in Android Studio. Then, in a second terminal at the project root:
+   ```
+   ./gradlew connectedDebugAndroidTest
+   ```
+   Or in Android Studio: right-click `com.example.co_live (androidTest)` and choose **Run 'Tests in 'co_live''**.
+3. The report is at `app/build/reports/androidTests/connected/debug/index.html`.
+
+The tests wipe the emulator data when they start, and sign the app out on the device. If the emulators are
+not running, each test fails straight away with a message saying so. On a real phone, run
+`adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9099 tcp:9099` first and add
+`-Pandroid.testInstrumentationRunnerArguments.emulatorHost=127.0.0.1` to the Gradle command.
+Debug builds allow plain HTTP to the emulator host only (`app/src/debug`); release builds are unchanged.
+
 ## Security rules
 
 All data access is checked by [`firestore.rules`](firestore.rules). Deploy them whenever they change:
