@@ -13,11 +13,12 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
+    <View style="@style/Widget.CoLive.Hairline" />
+
+    <!-- Icons only (Widget.CoLive.BottomNav); each tab's name is read out and shown on long press. -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainer"
-        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav" />
 </LinearLayout>

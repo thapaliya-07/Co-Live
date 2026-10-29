@@ -70,7 +70,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sheetGroceryLess"
-                    style="@style/Widget.Material3.Button.IconButton.Outlined"
+                    style="@style/Widget.CoLive.IconButton.Tonal"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:contentDescription="@string/grocery_less"
@@ -87,7 +87,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sheetGroceryMore"
-                    style="@style/Widget.Material3.Button.IconButton.Outlined"
+                    style="@style/Widget.CoLive.IconButton.Tonal"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:contentDescription="@string/grocery_more"

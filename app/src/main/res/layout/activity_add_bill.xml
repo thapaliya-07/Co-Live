@@ -58,7 +58,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/billCategoryLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                style="@style/Widget.CoLive.TextInput.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
@@ -112,21 +112,21 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/billSplitEqual"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.CoLive.Chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/split_equal" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/billSplitPercent"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.CoLive.Chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/split_percent" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/billSplitFixed"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.CoLive.Chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/split_fixed" />

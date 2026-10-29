@@ -85,6 +85,8 @@ public class ChoreAdapter extends ListAdapter<Chore, ChoreAdapter.Holder> {
         Holder(View view) {
             super(view);
             check = view.findViewById(R.id.choreCheck);
+            // The round check (drawable/check_circle) brings its own colors; don't tint it flat.
+            check.setButtonTintList(null);
             title = view.findViewById(R.id.choreTitle);
             meta = view.findViewById(R.id.choreMeta);
             avatar = view.findViewById(R.id.choreAvatar);
@@ -110,7 +112,7 @@ public class ChoreAdapter extends ListAdapter<Chore, ChoreAdapter.Holder> {
             meta.setText(context.getString(R.string.chore_meta, when, who) + repeat);
             boolean overdue = chore.isOverdue(now);
             meta.setTextColor(ContextCompat.getColor(context,
-                    overdue ? R.color.colive_error : R.color.colive_on_surface_variant));
+                    overdue ? R.color.colive_owe : R.color.colive_on_surface_variant));
 
             Ui.bindAvatar(avatar, assignee, chore.getAssignedTo());
             avatar.setVisibility(assignee == null ? View.INVISIBLE : View.VISIBLE);

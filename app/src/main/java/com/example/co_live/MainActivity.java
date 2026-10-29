@@ -45,6 +45,8 @@ public class MainActivity extends AppCompatActivity {
             openLogin();
             return;
         }
+        // Signed in already means they know the app; signing out later goes straight to sign in.
+        if (!WelcomeActivity.seen(this)) WelcomeActivity.markSeen(this);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         session = new ViewModelProvider(this).get(SessionViewModel.class);
@@ -143,7 +145,10 @@ public class MainActivity extends AppCompatActivity {
         if (redirecting) return;
         redirecting = true;
         if (auth != null) auth.removeAuthStateListener(authListener);
-        startActivity(new Intent(this, LoginActivity.class)
+        // First-time visitors get a short welcome; everyone after that goes straight to sign in.
+        Class<?> next = LaunchRoute.pick(false, WelcomeActivity.seen(this)) == LaunchRoute.WELCOME
+                ? WelcomeActivity.class : LoginActivity.class;
+        startActivity(new Intent(this, next)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }

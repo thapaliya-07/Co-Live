@@ -105,11 +105,11 @@
     <string name="home_setup_body">Create your home or join one with a roommate\'s code.</string>
     <string name="home_up_next">Up next for you</string>
     <string name="home_nothing_due">Nothing on your plate. Enjoy the calm.</string>
-    <string name="stat_your_points">your chore points</string>
-    <string name="stat_household_open">open chores at home</string>
+    <string name="stat_your_points">Your points</string>
+    <string name="stat_household_open">Open chores</string>
     <string name="stat_you_owe">you owe</string>
     <string name="stat_owed_to_you">owed to you</string>
-    <string name="stat_to_buy">on the shopping list</string>
+    <string name="stat_to_buy">To buy</string>
 
     <!-- Empty and error states -->
     <string name="empty_no_household_title">No home yet</string>
@@ -354,7 +354,7 @@
     <string name="board_pinned">Pinned</string>
     <string name="board_edited">edited</string>
     <string name="board_empty">Nothing here yet. Post a reminder, a heads-up about a visitor, or a house rule.</string>
-    <string name="board_empty_short">Nothing on the board yet. Tap Post to share news with everyone.</string>
+    <string name="board_empty_short">Nothing on the board yet. Tap + to share news with everyone.</string>
     <string name="board_edit">Edit</string>
     <string name="board_pin">Pin to the top</string>
     <string name="board_unpin">Unpin</string>
@@ -363,4 +363,47 @@
     <string name="board_delete_title">Delete this post?</string>
     <string name="board_delete_message">It will be removed from the board for everyone.</string>
     <string name="board_deleted">Post deleted</string>
+
+    <!-- Redesign: Home balance, swipes, slide to pay and the first-run welcome. -->
+    <string name="home_balance_owe">You owe</string>
+    <string name="home_balance_owed">You\'re owed</string>
+    <string name="home_balance_square">All square</string>
+    <string name="home_balance_owe_sub">Settle up from Bills</string>
+    <string name="home_balance_owe_also">and %1$s is coming back to you</string>
+    <string name="home_balance_owed_sub">Coming back to you from roommates</string>
+    <string name="home_balance_square_sub">Nobody owes anybody right now</string>
+    <string name="swipe_hint">Swipe right to finish</string>
+    <string name="chore_swipe_done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="slide_to_pay">Slide to pay %1$s</string>
+    <string name="slide_to_pay_done">Sent to %1$s to confirm</string>
+    <string name="pay_other_amount">Pay a different amount</string>
+    <string name="bill_detail_meta">%1$s · Due %2$s</string>
+    <string name="bill_total_label">Bill total</string>
+    <string name="bill_your_share">Your share</string>
+    <string name="bill_your_share_pending">Your share · waiting for confirmation</string>
+    <string name="bill_share_sub">%1$s split · %2$s</string>
+    <string name="bill_share_sub_of">of %1$s · %2$s split · %3$s</string>
+    <string name="bill_you_paid">you paid the bill</string>
+    <string name="bill_paid_by_name">%1$s paid the bill</string>
+    <string name="share_detail">Share %1$s · paid %2$s</string>
+    <string name="bill_progress_settled">Settled. Everyone has paid.</string>
+    <plurals name="bill_progress">
+        <item quantity="one">%1$d of %2$d share settled</item>
+        <item quantity="other">%1$d of %2$d shares settled</item>
+    </plurals>
+
+    <string name="login_title">Welcome back</string>
+    <string name="register_title">Create your account</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_get_started">Create an account</string>
+    <string name="welcome_have_account">I already have an account</string>
+    <string name="welcome_title_1">Home life, without the group chat</string>
+    <string name="welcome_body_1">Chores, bills and groceries for everyone you live with, in one quiet place.</string>
+    <string name="welcome_title_2">Chores that share themselves</string>
+    <string name="welcome_body_2">Co-Live hands each chore to whoever has done the least. Swipe it when it\'s done and earn points.</string>
+    <string name="welcome_title_3">Bills that settle up</string>
+    <string name="welcome_body_3">Split any bill, slide to pay your share and see who\'s square at a glance.</string>
+    <string name="welcome_page">Page %1$d of %2$d</string>
 </resources>

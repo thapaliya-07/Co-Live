@@ -34,8 +34,8 @@
         <item name="colorOutline">@color/colive_outline</item>
         <item name="colorOutlineVariant">@color/colive_outline_variant</item>
 
-        <item name="android:fontFamily">@font/nunito</item>
-        <item name="fontFamily">@font/nunito</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="textAppearanceDisplayLarge">@style/TextAppearance.CoLive.DisplayLarge</item>
         <item name="textAppearanceDisplayMedium">@style/TextAppearance.CoLive.DisplayMedium</item>
         <item name="textAppearanceDisplaySmall">@style/TextAppearance.CoLive.DisplaySmall</item>
@@ -56,13 +56,29 @@
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CoLive.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.CoLive.Large</item>
         <item name="materialButtonStyle">@style/Widget.CoLive.Button</item>
-        <item name="textInputStyle">@style/Widget.Material3.TextInputLayout.OutlinedBox</item>
+        <item name="textInputStyle">@style/Widget.CoLive.TextInput</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.CoLive.Fab</item>
+        <item name="chipStyle">@style/Widget.CoLive.Chip</item>
+        <item name="bottomNavigationStyle">@style/Widget.CoLive.BottomNav</item>
+        <item name="snackbarStyle">@style/Widget.CoLive.Snackbar</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CoLive.Dialog</item>
         <item name="materialCardViewStyle">@style/Widget.CoLive.Card</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.CoLive.BottomSheet</item>
         <item name="android:windowAnimationStyle">@style/Animation.CoLive.Activity</item>
     </style>
 
     <style name="Theme.CoLive" parent="Base.Theme.CoLive" />
+
+    <style name="ThemeOverlay.CoLive.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.CoLive.Large</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.CoLive.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.CoLive.Button.Text</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.CoLive.Button.Text</item>
+    </style>
+
+    <style name="Widget.CoLive.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="shapeAppearance">@style/ShapeAppearance.CoLive.Small</item>
+    </style>
 
     <!-- Shown while the app decides between login and home, so signed-in users never see login flash. -->
     <style name="Theme.CoLive.Starting" parent="Theme.SplashScreen">

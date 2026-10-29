@@ -3,6 +3,7 @@ package com.example.co_live;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.activity.EdgeToEdge;
 import androidx.core.graphics.Insets;
@@ -29,6 +30,12 @@ public class LoginActivity extends AuthActivity {
         findViewById(R.id.navigationButton).setOnClickListener(view ->
                 startActivity(new Intent(this, RegisterActivity.class)));
         findViewById(R.id.submitButton).setOnClickListener(view -> validateForm());
+        // "Done" on the keyboard logs in, so nobody has to reach for the button.
+        ((TextInputEditText) findViewById(R.id.passwordInput)).setOnEditorActionListener((view, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            validateForm();
+            return true;
+        });
     }
 
     private void validateForm() {

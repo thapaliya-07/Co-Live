@@ -46,21 +46,21 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterMine"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_mine" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterAll"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterDone"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_done" />

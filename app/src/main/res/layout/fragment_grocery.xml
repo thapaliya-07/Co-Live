@@ -69,14 +69,14 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterToBuy"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_to_buy" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterBought"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_bought" />

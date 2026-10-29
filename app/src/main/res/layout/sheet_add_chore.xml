@@ -92,28 +92,28 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/frequencyOnce"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/frequency_once" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/frequencyDaily"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/frequency_daily" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/frequencyWeekly"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/frequency_weekly" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/frequencyMonthly"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/frequency_monthly" />

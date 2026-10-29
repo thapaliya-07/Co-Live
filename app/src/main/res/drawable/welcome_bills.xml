@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First-run page 3: three roommates over a calm wave, all square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:fillColor="@color/colive_primary_container"
+        android:pathData="M120,16 A104,104 0 1 1 119.99,16 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40,140 C60,116 80,116 100,140 C120,164 140,164 160,140 C175,122 190,124 200,132"
+        android:strokeColor="@color/colive_primary"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/avatar_2"
+        android:pathData="M84,80 A16,16 0 1 1 83.99,80 Z" />
+    <path
+        android:fillColor="@color/colive_card"
+        android:pathData="M120,70 A18,18 0 1 1 119.99,70 Z"
+        android:strokeColor="@color/colive_primary"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/avatar_3"
+        android:pathData="M156,80 A16,16 0 1 1 155.99,80 Z" />
+</vector>
