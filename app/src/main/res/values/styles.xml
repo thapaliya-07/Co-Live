@@ -289,16 +289,16 @@
     <style name="Widget.CoLive.TextInput.Auth">
         <item name="boxStrokeWidthFocused">2dp</item>
     </style>
-    <style name="Widget.CoLive.AuthHeroTitle">
+    <style name="Widget.CoLive.AuthHeroTitle" parent="">
         <item name="android:textAppearance">?attr/textAppearanceHeadlineMedium</item>
         <item name="android:textColor">@color/colive_on_hero</item>
         <item name="android:accessibilityHeading">true</item>
     </style>
-    <style name="Widget.CoLive.AuthHeroSubtitle">
+    <style name="Widget.CoLive.AuthHeroSubtitle" parent="">
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
         <item name="android:textColor">@color/colive_on_hero_variant</item>
     </style>
-    <style name="Widget.CoLive.AuthSheet">
+    <style name="Widget.CoLive.AuthSheet" parent="">
         <item name="android:background">@drawable/bg_auth_sheet</item>
         <item name="android:orientation">vertical</item>
         <item name="android:paddingStart">24dp</item>
@@ -306,7 +306,7 @@
         <item name="android:paddingTop">28dp</item>
         <item name="android:paddingBottom">24dp</item>
     </style>
-    <style name="Widget.CoLive.StrengthBar">
+    <style name="Widget.CoLive.StrengthBar" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">4dp</item>
         <item name="android:layout_weight">1</item>
