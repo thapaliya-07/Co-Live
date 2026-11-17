@@ -91,6 +91,74 @@ test('sign-up saves name and phone, only for yourself', async () => {
   await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { householdId: HID, membershipId: 'x' }, { merge: true }));
 });
 
+// Sign-up also stores the birth date (13+), the email and which Community Guidelines version was accepted, and when.
+function isoYearsAgo(years, days = 0) {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - years);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function fullProfile(uid, extra = {}) {
+  return {
+    uid, displayName: 'Alice Doe', phone: '+1 555 0100', email: `${uid}@example.com`, dateOfBirth: '2003-05-07',
+    guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp(), createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), ...extra,
+  };
+}
+
+test('sign-up saves birth date, email and the guidelines agreement', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice'), { merge: true }));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if (saved.dateOfBirth !== '2003-05-07' || saved.guidelinesVersion !== 1 || !saved.guidelinesAcceptedAt) {
+    throw new Error('profile fields were not stored');
+  }
+});
+
+test('nobody under 13 can sign up, and birth dates must be real dates', async () => {
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { dateOfBirth: isoYearsAgo(13, -2) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(12) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(13, 3) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(-1) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(125) })));
+  for (const bad of ['2003-5-7', '2003-13-01', '2003-00-10', '2003-05-32', '07/05/2003', 20030507]) {
+    await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: bad })));
+  }
+});
+
+test('the agreement time comes from the server and versions only move forward', async () => {
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'),
+    fullProfile('a', { guidelinesAcceptedAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: 0 })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: '1' })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesAcceptedAt: null })));
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: 2 })));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'),
+    { guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('a'), 'users', 'a'),
+    { guidelinesVersion: 3, guidelinesAcceptedAt: serverTimestamp() }));
+});
+
+test('birth date and email cannot be changed or faked later', async () => {
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a')));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { dateOfBirth: '1990-01-01' }));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { email: 'someone@else.com' }));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { email: 'not-me@example.com' })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { isAdmin: true })));
+  await assertSucceeds(updateDoc(doc(db('a'), 'users', 'a'), { displayName: 'Alice D', updatedAt: serverTimestamp() }));
+});
+
+test('an older account adds its birth date and agreement after joining a house', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), {
+    uid: 'alice', dateOfBirth: '1999-12-31', guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if (saved.householdId !== HID || saved.dateOfBirth !== '1999-12-31') throw new Error('household pointer lost');
+});
+
 test('creating a household works and outsiders cannot read it', async () => {
   await assertSucceeds(createHousehold(db('alice'), 'alice'));
   await assertSucceeds(getDoc(doc(db('alice'), 'households', HID)));
