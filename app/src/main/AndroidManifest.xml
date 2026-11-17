@@ -38,6 +38,13 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".CompleteProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".GuidelinesActivity"
+            android:exported="false" />
+        <activity
             android:name=".CreateHouseholdActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

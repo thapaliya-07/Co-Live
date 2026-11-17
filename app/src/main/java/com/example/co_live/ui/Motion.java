@@ -9,6 +9,7 @@ import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 import com.example.co_live.R;
 
@@ -21,6 +22,7 @@ public final class Motion {
     public static final long SHORT = 200;
     public static final long SETTLE = 320;
     public static final long COUNT = 900;
+    public static final long STAGGER = 40;
 
     public interface Format {
         String format(long value);
@@ -75,6 +77,48 @@ public final class Motion {
         view.setTranslationY(distance);
         view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(SETTLE)
                 .setInterpolator(new DecelerateInterpolator(2f)).start();
+    }
+
+    /** The logo settles in with a small overshoot, picking up where the splash icon left off. */
+    public static void pop(View view, long delay) {
+        if (!enabled(view.getContext())) return;
+        view.setAlpha(0f);
+        view.setScaleX(0.7f);
+        view.setScaleY(0.7f);
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(SETTLE + 80)
+                .setInterpolator(new OvershootInterpolator(1.6f)).start();
+    }
+
+    /** A card slides up over the hero, then its rows rise one after another. */
+    public static void sheetUp(View sheet, android.view.ViewGroup rows, long delay) {
+        if (!enabled(sheet.getContext())) return;
+        float distance = 48 * sheet.getResources().getDisplayMetrics().density;
+        sheet.setTranslationY(distance);
+        sheet.animate().translationY(0f).setStartDelay(delay).setDuration(SETTLE + 80)
+                .setInterpolator(new DecelerateInterpolator(2.5f)).start();
+        stagger(rows, delay + 60);
+    }
+
+    /** Children rise in order, {@code STAGGER} apart, skipping any that are hidden. */
+    public static void stagger(android.view.ViewGroup rows, long delay) {
+        long next = delay;
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View child = rows.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            rise(child, next);
+            next += STAGGER;
+        }
+    }
+
+    /** One soft side-to-side shake and a light buzz: "this field needs a look". */
+    public static void shake(View view) {
+        tick(view);
+        if (!enabled(view.getContext())) return;
+        float d = view.getResources().getDisplayMetrics().density;
+        android.animation.ObjectAnimator shake = android.animation.ObjectAnimator.ofFloat(view, View.TRANSLATION_X,
+                0f, 10 * d, -8 * d, 6 * d, -3 * d, 0f);
+        shake.setDuration(360);
+        shake.start();
     }
 
     /** A light tick, e.g. when a swipe passes the point where letting go will act. */

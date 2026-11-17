@@ -65,6 +65,8 @@
         <item name="materialCardViewStyle">@style/Widget.CoLive.Card</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.CoLive.BottomSheet</item>
         <item name="android:windowAnimationStyle">@style/Animation.CoLive.Activity</item>
+        <!-- Lets the logo glide between log in and sign up. -->
+        <item name="android:windowActivityTransitions">true</item>
     </style>
 
     <style name="Theme.CoLive" parent="Base.Theme.CoLive" />
@@ -82,7 +84,7 @@
 
     <!-- Shown while the app decides between login and home, so signed-in users never see login flash. -->
     <style name="Theme.CoLive.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/colive_surface</item>
+        <item name="windowSplashScreenBackground">@color/colive_hero</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.CoLive</item>
     </style>

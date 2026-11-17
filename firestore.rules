@@ -90,13 +90,65 @@ service cloud.firestore {
           && !existsAfter(memberPath(hid, uid));
     }
 
+    function newValue(key) {
+      return request.resource.data.get(key, null);
+    }
+
+    function unchanged(key) {
+      return newValue(key) == oldValue(key);
+    }
+
+    function dayNumber(year, month, day) {
+      return year * 10000 + month * 100 + day;
+    }
+
+    // True when the person born on `iso` (YYYY-MM-DD) has had their `years`th birthday. Uses the
+    // latest date anywhere on Earth (UTC+14), so a phone's local "today" is never ahead of the rules.
+    function hadBirthday(iso, years) {
+      let parts = iso.split('-');
+      let today = request.time + duration.value(14, 'h');
+      return dayNumber(int(parts[0]) + years, int(parts[1]), int(parts[2]))
+          <= dayNumber(today.year(), today.month(), today.day());
+    }
+
+    // Date of birth: set once, a real-looking date, 13 to 120 years old (AgePolicy in the app).
+    function validBirthDate() {
+      let dob = newValue('dateOfBirth');
+      return unchanged('dateOfBirth')
+          || (oldValue('dateOfBirth') == null && dob is string
+              && dob.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+              && hadBirthday(dob, 13) && !hadBirthday(dob, 121));
+    }
+
+    // Community Guidelines: accepting stamps the server time; the version never goes back.
+    function validAgreement() {
+      let version = newValue('guidelinesVersion');
+      return (unchanged('guidelinesVersion') && unchanged('guidelinesAcceptedAt'))
+          || (version is int && version >= 1
+              && (oldValue('guidelinesVersion') == null || version > oldValue('guidelinesVersion'))
+              && newValue('guidelinesAcceptedAt') == request.time);
+    }
+
+    // The email copy must be the signed-in account's own address.
+    function validEmail() {
+      return unchanged('email')
+          || (newValue('email') is string && request.auth.token.email is string
+              && newValue('email') == request.auth.token.email.lower());
+    }
+
+    function validCreatedAt() {
+      return unchanged('createdAt') || (oldValue('createdAt') == null && newValue('createdAt') == request.time);
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && me() == uid;
       allow create, update: if signedIn() && me() == uid
-          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'phone', 'householdId', 'membershipId', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'phone', 'email', 'dateOfBirth',
+              'guidelinesVersion', 'guidelinesAcceptedAt', 'householdId', 'membershipId', 'createdAt', 'updatedAt'])
           && request.resource.data.get('uid', uid) == uid
           && optionalText(request.resource.data, 'displayName', 60)
           && optionalText(request.resource.data, 'phone', 30)
+          && validBirthDate() && validAgreement() && validEmail() && validCreatedAt()
           && (pointerUnchanged() || pointerJoins(uid) || pointerLeaves(uid));
       allow delete: if false;
     }

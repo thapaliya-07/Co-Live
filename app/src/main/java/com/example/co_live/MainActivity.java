@@ -4,7 +4,13 @@ import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.animation.AccelerateInterpolator;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
+import com.example.co_live.auth.ProfileGate;
+import com.example.co_live.ui.Motion;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -38,13 +44,15 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
+        SplashScreen splash = SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
             openLogin();
             return;
         }
+        splash.setOnExitAnimationListener(this::fadeOutSplash);
+        if (savedInstanceState == null) checkProfile(splash, auth.getCurrentUser().getUid());
         // Signed in already means they know the app; signing out later goes straight to sign in.
         if (!WelcomeActivity.seen(this)) WelcomeActivity.markSeen(this);
         EdgeToEdge.enable(this);
@@ -141,6 +149,49 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Older accounts, or everyone after the guidelines change, are asked for the missing details
+     * once. The splash stays up while the (usually cached) profile is read, never more than 1.2 s.
+     */
+    private void checkProfile(SplashScreen splash, String uid) {
+        final boolean[] waiting = {true};
+        splash.setKeepOnScreenCondition(() -> waiting[0]);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> waiting[0] = false, 1200);
+        ProfileGate.check(this, uid, (needsCompletion, hasBirthDate) -> {
+            waiting[0] = false;
+            if (needsCompletion && !isFinishing()) openCompleteProfile(hasBirthDate);
+        });
+    }
+
+    /** The splash icon lifts and fades while the home screen shows through. */
+    private void fadeOutSplash(SplashScreenViewProvider provider) {
+        if (!Motion.enabled(this)) {
+            provider.remove();
+            return;
+        }
+        float lift = 24 * getResources().getDisplayMetrics().density;
+        try {
+            provider.getIconView().animate().translationY(-lift).scaleX(0.9f).scaleY(0.9f)
+                    .setDuration(Motion.SETTLE).setInterpolator(new AccelerateInterpolator()).start();
+        } catch (RuntimeException ignored) {
+            // Some launchers start without an icon view; the fade below is enough.
+        }
+        provider.getView().animate().alpha(0f).setDuration(Motion.SETTLE).withEndAction(provider::remove).start();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void openCompleteProfile(boolean hasBirthDate) {
+        if (redirecting) return;
+        auth.removeAuthStateListener(authListener);
+        if (session != null) session.stop();
+        redirecting = true;
+        startActivity(CompleteProfileActivity.intent(this, hasBirthDate)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+        finish();
+    }
+
+    @SuppressWarnings("deprecation")
     private void openLogin() {
         if (redirecting) return;
         redirecting = true;
@@ -150,6 +201,8 @@ public class MainActivity extends AppCompatActivity {
                 ? WelcomeActivity.class : LoginActivity.class;
         startActivity(new Intent(this, next)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        // A cross-fade from the pine splash into the pine hero reads as one continuous screen.
+        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
         finish();
     }
 }

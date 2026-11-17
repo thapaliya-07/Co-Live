@@ -284,4 +284,33 @@
         <item name="android:layout_height">1dp</item>
         <item name="android:background">@color/colive_hairline</item>
     </style>
+
+    <!-- Opening screens: fields lift their label and draw a firmer border while focused. -->
+    <style name="Widget.CoLive.TextInput.Auth">
+        <item name="boxStrokeWidthFocused">2dp</item>
+    </style>
+    <style name="Widget.CoLive.AuthHeroTitle">
+        <item name="android:textAppearance">?attr/textAppearanceHeadlineMedium</item>
+        <item name="android:textColor">@color/colive_on_hero</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+    <style name="Widget.CoLive.AuthHeroSubtitle">
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textColor">@color/colive_on_hero_variant</item>
+    </style>
+    <style name="Widget.CoLive.AuthSheet">
+        <item name="android:background">@drawable/bg_auth_sheet</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">28dp</item>
+        <item name="android:paddingBottom">24dp</item>
+    </style>
+    <style name="Widget.CoLive.StrengthBar">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">4dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:background">@drawable/bg_strength_bar</item>
+    </style>
 </resources>

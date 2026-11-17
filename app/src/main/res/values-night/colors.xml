@@ -39,6 +39,14 @@
     <color name="colive_nav_inactive">#6E7A74</color>
     <color name="colive_wave">#7CC3AC</color>
 
+    <!-- Opening screens: the same pine, a little deeper so it sits calmly in the dark. -->
+    <color name="colive_hero">#143229</color>
+    <color name="colive_hero_wave">#1E4A3E</color>
+    <color name="colive_on_hero">#FFFFFF</color>
+    <color name="colive_on_hero_variant">#B5D3C7</color>
+    <color name="colive_sand">#E8C79A</color>
+    <color name="colive_strength_off">#2A3330</color>
+
     <!-- Soft avatar tints, picked per roommate from their id. -->
     <color name="avatar_1">#26403A</color>
     <color name="avatar_2">#2A3A4D</color>
