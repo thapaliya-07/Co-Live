@@ -147,6 +147,7 @@ public abstract class AuthActivity extends AppCompatActivity {
             case PHONE: return findViewById(R.id.phoneLayout);
             case BIRTH_DATE: return findViewById(R.id.birthDateLayout);
             case PASSWORD: return findViewById(R.id.passwordLayout);
+            case CONFIRM_PASSWORD: return findViewById(R.id.confirmPasswordLayout);
             default: return null;
         }
     }
@@ -159,6 +160,7 @@ public abstract class AuthActivity extends AppCompatActivity {
             case INVALID_DATE: return R.string.error_birth_date;
             case TOO_YOUNG: return R.string.error_too_young;
             case TOO_SHORT: return R.string.error_password_length;
+            case PASSWORDS_DIFFER: return R.string.error_password_match;
             case MUST_AGREE: return R.string.error_must_agree;
             default: return R.string.error_required;
         }

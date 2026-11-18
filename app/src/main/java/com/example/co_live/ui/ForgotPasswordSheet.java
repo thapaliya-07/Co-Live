@@ -1,6 +1,7 @@
 package com.example.co_live.ui;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -89,6 +90,9 @@ public class ForgotPasswordSheet extends BottomSheetDialogFragment {
             if (!isAdded()) return;
             setSending(view, false);
             Exception failure = task.getException();
+            // The screen hides "no such account" on purpose; Logcat still shows the real reason.
+            if (failure != null) Log.w(TAG, "Password reset email was not sent", failure);
+            else Log.i(TAG, "Firebase accepted the password reset request");
             if (failure instanceof FirebaseNetworkException) {
                 error.setText(R.string.auth_error_network);
                 Motion.shake(error);

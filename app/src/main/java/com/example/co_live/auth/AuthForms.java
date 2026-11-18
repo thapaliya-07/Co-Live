@@ -17,10 +17,10 @@ public final class AuthForms {
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()\\-.]+$");
 
     /** In screen order, so the first problem is the one to scroll to. */
-    public enum Field { NAME, EMAIL, PHONE, BIRTH_DATE, PASSWORD, TERMS }
+    public enum Field { NAME, EMAIL, PHONE, BIRTH_DATE, PASSWORD, CONFIRM_PASSWORD, TERMS }
 
     public enum Problem {
-        REQUIRED, TOO_LONG, INVALID_EMAIL, INVALID_PHONE, INVALID_DATE, TOO_YOUNG, TOO_SHORT, MUST_AGREE
+        REQUIRED, TOO_LONG, INVALID_EMAIL, INVALID_PHONE, INVALID_DATE, TOO_YOUNG, TOO_SHORT, PASSWORDS_DIFFER, MUST_AGREE
     }
 
     public static final class SignUp {
@@ -29,6 +29,7 @@ public final class AuthForms {
         public String phone;
         public BirthDate birthDate;
         public String password;
+        public String confirmPassword;
         public boolean agreed;
     }
 
@@ -68,6 +69,10 @@ public final class AuthForms {
         String password = form.password == null ? "" : form.password;
         if (password.isEmpty()) problems.put(Field.PASSWORD, Problem.REQUIRED);
         else if (password.length() < PasswordStrength.MIN_LENGTH) problems.put(Field.PASSWORD, Problem.TOO_SHORT);
+
+        String confirmation = form.confirmPassword == null ? "" : form.confirmPassword;
+        if (confirmation.isEmpty()) problems.put(Field.CONFIRM_PASSWORD, Problem.REQUIRED);
+        else if (!confirmation.equals(password)) problems.put(Field.CONFIRM_PASSWORD, Problem.PASSWORDS_DIFFER);
 
         if (!form.agreed) problems.put(Field.TERMS, Problem.MUST_AGREE);
         return problems;
