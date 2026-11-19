@@ -94,7 +94,7 @@ public final class HouseholdState {
     }
 
     public boolean canComplete(Chore chore) {
-        return !chore.isDone() && (isUpForGrabs(chore) || (myUid != null && myUid.equals(chore.getAssignedTo())));
+        return isReady() && me() != null && !chore.isDone();
     }
 
     public boolean canDelete(Chore chore) {

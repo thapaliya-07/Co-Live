@@ -66,10 +66,6 @@ public class ChoreRepository {
             if (!me.exists()) {
                 throw error("You are no longer in this household.", FirebaseFirestoreException.Code.PERMISSION_DENIED);
             }
-            String assignee = chore.getString("assignedTo");
-            if (assignee != null && !assignee.equals(uid) && tx.get(member(hid, assignee)).exists()) {
-                throw error("This chore belongs to another roommate.", FirebaseFirestoreException.Code.PERMISSION_DENIED);
-            }
             long points = number(chore, "points");
             String frequency = chore.getString("frequency");
             List<ChoreScheduler.Candidate> rotation = ChoreScheduler.isRecurring(frequency)

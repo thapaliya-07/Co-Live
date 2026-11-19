@@ -2,11 +2,12 @@
 // Each test repeats a write the app makes in HouseholdRepository, ChoreRepository, BillRepository,
 // GroceryRepository and AnnouncementRepository.
 import { test, before, beforeEach, after } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, collection, runTransaction, serverTimestamp, Timestamp, deleteDoc, query,
-  where, deleteField,
+  where, deleteField, onSnapshot,
 } from 'firebase/firestore';
 
 let env;
@@ -64,11 +65,11 @@ function addChore(fs, uid, assignedTo, extra = {}) {
   }).then(() => ref.id);
 }
 
-function complete(fs, uid, cid, { points = 3, credit = true, next = false } = {}) {
+function complete(fs, uid, cid, { points = 3, credit = true, next = false, extra = {} } = {}) {
   return runTransaction(fs, async (tx) => {
     const chore = await tx.get(doc(fs, 'households', HID, 'chores', cid));
     const me = await tx.get(doc(fs, 'households', HID, 'members', uid));
-    tx.update(chore.ref, { status: 'done', completedBy: uid, completedAt: serverTimestamp() });
+    tx.update(chore.ref, { status: 'done', completedBy: uid, completedAt: serverTimestamp(), ...extra });
     if (credit) tx.update(me.ref, { chorePoints: (me.data().chorePoints || 0) + points, lastChoreId: cid });
     if (next) {
       tx.set(doc(collection(fs, 'households', HID, 'chores')), {
@@ -168,16 +169,79 @@ test('members add chores; outsiders cannot see or add them', async () => {
   return cid;
 });
 
-test('finishing a chore credits exactly its points to the person who did it', async () => {
+test('a joined non-admin can create a chore assigned to the household admin', async () => {
   await houseWithTwo();
-  const cid = await addChore(db('alice'), 'alice', 'bob');
-  await assertFails(complete(db('alice'), 'alice', cid));
+  const bob = db('bob');
+  const profile = await getDoc(doc(bob, 'users', 'bob'));
+  const hid = profile.data().householdId;
+  assert.equal(hid, HID);
+  const members = await getDocs(collection(bob, 'households', hid, 'members'));
+  const ref = doc(collection(bob, 'households', hid, 'chores'));
+  await assertSucceeds(runTransaction(bob, async (tx) => {
+    // ChoreRepository reads each assignment candidate before writing the new chore.
+    const candidates = await Promise.all(members.docs.map((member) => tx.get(member.ref)));
+    assert.ok(candidates.every((member) => member.exists()));
+    tx.set(ref, {
+      title: 'Take out trash', description: '', dueDate: Timestamp.fromDate(new Date()), frequency: 'once',
+      points: 2, assignedTo: 'alice', status: 'pending', createdBy: 'bob', createdAt: serverTimestamp(),
+    });
+  }));
+  const created = await getDoc(doc(db('alice'), 'households', hid, 'chores', ref.id));
+  assert.equal(created.data().createdBy, 'bob');
+  assert.equal(created.data().assignedTo, 'alice');
+  await assertFails(addChore(bob, 'alice', 'alice'));
+});
+
+test('a household member can finish another member’s assigned chore and gets credit once', { timeout: 15000 }, async (t) => {
+  await houseWithTwo();
+  const alice = db('alice');
+  const cid = await addChore(alice, 'alice', 'alice');
+  const ref = doc(alice, 'households', HID, 'chores', cid);
+  const original = (await getDoc(ref)).data();
   await assertFails(complete(db('bob'), 'bob', cid, { credit: false }));
   await assertFails(complete(db('bob'), 'bob', cid, { points: 30 }));
-  await assertSucceeds(complete(db('bob'), 'bob', cid, { next: true }));
-  const bob = await getDoc(doc(db('bob'), 'households', HID, 'members', 'bob'));
-  if (bob.data().chorePoints !== 3) throw new Error(`expected 3 points, got ${bob.data().chorePoints}`);
-  await assertFails(complete(db('bob'), 'bob', cid));
+  await assertFails(complete(db('bob'), 'bob', cid, { extra: { title: 'Changed title' } }));
+  await assertFails(complete(db('bob'), 'bob', cid, { extra: { createdBy: 'bob' } }));
+  const observedCompletion = new Promise((resolve, reject) => {
+    const unsubscribe = onSnapshot(ref, (snapshot) => {
+      if (snapshot.data()?.status === 'done') resolve(snapshot.data());
+    }, reject);
+    t.after(unsubscribe);
+  });
+  const [, observed] = await Promise.all([
+    assertSucceeds(complete(db('bob'), 'bob', cid, { next: true })),
+    observedCompletion,
+  ]);
+  assert.equal(observed.completedBy, 'bob');
+  await assertFails(complete(alice, 'alice', cid, { next: true }));
+  await assertFails(complete(db('bob'), 'bob', cid, { next: true }));
+
+  const { status, completedBy, completedAt, ...unchanged } = (await getDoc(ref)).data();
+  assert.equal(status, 'done');
+  assert.equal(completedBy, 'bob');
+  assert.ok(completedAt instanceof Timestamp);
+  const { status: originalStatus, ...originalFields } = original;
+  assert.equal(originalStatus, 'pending');
+  assert.deepEqual(unchanged, originalFields);
+  assert.equal((await getDoc(doc(alice, 'households', HID, 'members', 'bob'))).data().chorePoints, 3);
+  assert.equal((await getDoc(doc(alice, 'households', HID, 'members', 'alice'))).data().chorePoints, 0);
+  assert.equal((await getDocs(collection(alice, 'households', HID, 'chores'))).size, 2);
+
+  const ownChore = await addChore(alice, 'alice', 'bob');
+  await assertSucceeds(complete(alice, 'alice', ownChore));
+});
+
+test('outsiders cannot read or directly write chore completion fields', async () => {
+  await houseWithTwo();
+  const outsider = db('mallory');
+  await assertSucceeds(createHousehold(outsider, 'mallory', 'BBBBBBBBBBBBBBBBBBBB', 'K7QM3XPB'));
+  const cid = await addChore(db('alice'), 'alice', 'alice');
+  for (const fs of [outsider, env.unauthenticatedContext().firestore()]) {
+    const ref = doc(fs, 'households', HID, 'chores', cid);
+    await assertFails(getDoc(ref));
+    await assertFails(addChore(fs, 'mallory', null));
+    await assertFails(updateDoc(ref, { status: 'done', completedBy: 'mallory', completedAt: serverTimestamp() }));
+  }
 });
 
 test('points cannot be edited directly', async () => {
