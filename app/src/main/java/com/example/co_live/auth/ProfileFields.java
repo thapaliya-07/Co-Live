@@ -13,7 +13,10 @@ import java.util.Set;
  * rules insist the agreement time is the server's, so nobody can backdate it.
  */
 public final class ProfileFields {
-    /** Keep in step with the users/{uid} key list in firestore.rules. */
+    /**
+     * Keep in step with the users/{uid} key list in firestore.rules. "phone" is no longer asked for,
+     * but accounts made before that may still have one, so it stays allowed.
+     */
     public static final Set<String> ALLOWED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "uid", "displayName", "phone", "email", "dateOfBirth", "guidelinesVersion", "guidelinesAcceptedAt",
             "householdId", "membershipId", "createdAt", "updatedAt")));
@@ -21,11 +24,10 @@ public final class ProfileFields {
     private ProfileFields() {
     }
 
-    public static Map<String, Object> signUp(String uid, String name, String phone, String email,
+    public static Map<String, Object> signUp(String uid, String name, String email,
             BirthDate birthDate, Object serverTime) {
         Map<String, Object> profile = completion(uid, birthDate, serverTime);
         profile.put("displayName", name.trim());
-        profile.put("phone", phone.trim());
         profile.put("email", email.trim().toLowerCase(Locale.ROOT));
         profile.put("createdAt", serverTime);
         return profile;

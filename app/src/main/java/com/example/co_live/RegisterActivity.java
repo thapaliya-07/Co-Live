@@ -41,8 +41,8 @@ public class RegisterActivity extends AuthActivity {
         findViewById(R.id.backButton).setOnClickListener(view -> supportFinishAfterTransition());
         findViewById(R.id.navigationButton).setOnClickListener(view -> supportFinishAfterTransition());
         findViewById(R.id.submitButton).setOnClickListener(view -> validateForm());
-        // Phone is the last typed field before the date: "Next" opens the calendar.
-        ((TextInputEditText) findViewById(R.id.phoneInput)).setOnEditorActionListener((view, action, event) -> {
+        // Email is the last typed field before the date: "Next" opens the calendar.
+        ((TextInputEditText) findViewById(R.id.emailInput)).setOnEditorActionListener((view, action, event) -> {
             if (action != EditorInfo.IME_ACTION_NEXT) return false;
             findViewById(R.id.birthDateInput).performClick();
             return true;
@@ -102,12 +102,11 @@ public class RegisterActivity extends AuthActivity {
 
     private void validateForm() {
         if (isSubmitting()) return;
-        clearErrors(R.id.fullNameLayout, R.id.emailLayout, R.id.phoneLayout, R.id.birthDateLayout, R.id.passwordLayout,
+        clearErrors(R.id.fullNameLayout, R.id.emailLayout, R.id.birthDateLayout, R.id.passwordLayout,
                 R.id.confirmPasswordLayout);
         AuthForms.SignUp form = new AuthForms.SignUp();
         form.name = text(R.id.fullNameInput);
         form.email = text(R.id.emailInput);
-        form.phone = text(R.id.phoneInput);
         form.birthDate = birthDate.value();
         form.password = text(R.id.passwordInput);
         form.confirmPassword = text(R.id.confirmPasswordInput);

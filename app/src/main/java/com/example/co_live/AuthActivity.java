@@ -54,7 +54,7 @@ public abstract class AuthActivity extends AppCompatActivity {
         start(auth.signInWithEmailAndPassword(email.trim(), password));
     }
 
-    /** Creates the account, then saves the profile (name, phone, birth date, agreement) in users/{uid}. */
+    /** Creates the account, then saves the profile (name, birth date, agreement) in users/{uid}. */
     protected void submitSignUp(AuthForms.SignUp form) {
         start(auth.createUserWithEmailAndPassword(form.email.trim(), form.password)
                 .onSuccessTask(result -> saveProfile(result, form)));
@@ -72,7 +72,7 @@ public abstract class AuthActivity extends AppCompatActivity {
         FirebaseUser user = result.getUser();
         if (user == null) return Tasks.forResult(result);
         String email = user.getEmail() != null ? user.getEmail() : form.email;
-        Map<String, Object> profile = ProfileFields.signUp(user.getUid(), form.name, form.phone, email,
+        Map<String, Object> profile = ProfileFields.signUp(user.getUid(), form.name, email,
                 form.birthDate, FieldValue.serverTimestamp());
         Task<Void> name = user.updateProfile(new UserProfileChangeRequest.Builder()
                 .setDisplayName(form.name.trim()).build());
@@ -144,7 +144,6 @@ public abstract class AuthActivity extends AppCompatActivity {
         switch (field) {
             case NAME: return findViewById(R.id.fullNameLayout);
             case EMAIL: return findViewById(R.id.emailLayout);
-            case PHONE: return findViewById(R.id.phoneLayout);
             case BIRTH_DATE: return findViewById(R.id.birthDateLayout);
             case PASSWORD: return findViewById(R.id.passwordLayout);
             case CONFIRM_PASSWORD: return findViewById(R.id.confirmPasswordLayout);
@@ -156,7 +155,6 @@ public abstract class AuthActivity extends AppCompatActivity {
         switch (problem) {
             case TOO_LONG: return R.string.error_name_length;
             case INVALID_EMAIL: return R.string.error_email;
-            case INVALID_PHONE: return R.string.error_phone;
             case INVALID_DATE: return R.string.error_birth_date;
             case TOO_YOUNG: return R.string.error_too_young;
             case TOO_SHORT: return R.string.error_password_length;

@@ -4,7 +4,6 @@
     <string name="register_subtitle">It takes about a minute. Your roommates will see your name.</string>
     <string name="full_name">Full name</string>
     <string name="email">Email</string>
-    <string name="phone">Phone number</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
     <string name="login">Log in</string>
@@ -15,7 +14,6 @@
     <string name="error_email">Enter a valid email address</string>
     <string name="error_password_length">Password must contain at least 8 characters</string>
     <string name="error_password_match">Passwords must match</string>
-    <string name="error_phone">Enter a valid phone number</string>
     <string name="auth_loading">Authenticating, please wait</string>
     <string name="auth_error_network">Unable to connect. Check your internet connection and try again.</string>
     <string name="auth_error_rate_limit">Too many attempts. Please try again later.</string>
@@ -450,7 +448,7 @@
     <string name="terms_heading">Terms of use</string>
     <string name="terms_body">Co-Live is a student project offered as is. You are responsible for what you post and for settling real money with your roommates. We may remove content or accounts that break these guidelines.</string>
     <string name="privacy_heading">Your data</string>
-    <string name="privacy_body">We store your name, email, phone number, date of birth, the date you agreed to these terms, and your household\'s chores, bills and groceries in Google Firebase. Only you can see your date of birth and phone number in your profile. Ask your household admin or the Co-Live team to delete your account at any time.</string>
+    <string name="privacy_body">We store your name, email, date of birth, the date you agreed to these terms, and your household\'s chores, bills and groceries in Google Firebase. Only you can see your date of birth and phone number in your profile. Ask your household admin or the Co-Live team to delete your account at any time.</string>
     <string name="guidelines_agree">I agree</string>
     <string name="complete_title">One more step</string>
     <string name="complete_subtitle">We\'ve added a date of birth and updated guidelines. This only takes a moment.</string>
