@@ -18,7 +18,8 @@ public final class AuthForms {
     public enum Field { NAME, EMAIL, BIRTH_DATE, PASSWORD, CONFIRM_PASSWORD, TERMS }
 
     public enum Problem {
-        REQUIRED, TOO_LONG, INVALID_EMAIL, INVALID_DATE, TOO_YOUNG, TOO_SHORT, PASSWORDS_DIFFER, MUST_AGREE
+        REQUIRED, TOO_LONG, INVALID_EMAIL, SAME_EMAIL, INVALID_DATE, TOO_YOUNG, TOO_SHORT, PASSWORDS_DIFFER,
+        MUST_AGREE
     }
 
     public static final class SignUp {
@@ -35,9 +36,8 @@ public final class AuthForms {
 
     public static Map<Field, Problem> check(SignUp form, BirthDate today) {
         Map<Field, Problem> problems = new EnumMap<>(Field.class);
-        String name = trim(form.name);
-        if (name.isEmpty()) problems.put(Field.NAME, Problem.REQUIRED);
-        else if (name.length() > NAME_MAX) problems.put(Field.NAME, Problem.TOO_LONG);
+        Problem name = ProfileEdits.nameProblem(form.name);
+        if (name != null) problems.put(Field.NAME, name);
 
         Problem email = emailProblem(form.email);
         if (email != null) problems.put(Field.EMAIL, email);

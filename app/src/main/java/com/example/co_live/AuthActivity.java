@@ -100,7 +100,7 @@ public abstract class AuthActivity extends AppCompatActivity {
         });
     }
 
-    static int errorMessage(Exception error) {
+    public static int errorMessage(Exception error) {
         if (error instanceof FirebaseNetworkException) return R.string.auth_error_network;
         if (error instanceof FirebaseTooManyRequestsException) return R.string.auth_error_rate_limit;
         if (error instanceof FirebaseAuthWeakPasswordException) return R.string.auth_error_weak_password;
@@ -151,10 +151,11 @@ public abstract class AuthActivity extends AppCompatActivity {
         }
     }
 
-    static int messageFor(AuthForms.Problem problem) {
+    public static int messageFor(AuthForms.Problem problem) {
         switch (problem) {
             case TOO_LONG: return R.string.error_name_length;
             case INVALID_EMAIL: return R.string.error_email;
+            case SAME_EMAIL: return R.string.error_same_email;
             case INVALID_DATE: return R.string.error_birth_date;
             case TOO_YOUNG: return R.string.error_too_young;
             case TOO_SHORT: return R.string.error_password_length;

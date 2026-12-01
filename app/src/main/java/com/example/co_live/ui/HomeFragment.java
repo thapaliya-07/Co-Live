@@ -15,14 +15,12 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.co_live.CreateHouseholdActivity;
-import com.example.co_live.HouseholdDashboardActivity;
 import com.example.co_live.JoinHouseholdActivity;
 import com.example.co_live.MainActivity;
 import com.example.co_live.R;
 import com.example.co_live.model.Announcement;
 import com.example.co_live.model.Chore;
 import com.example.co_live.model.Roommate;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import java.util.ArrayList;
@@ -95,6 +93,9 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
             }
         });
         session.state().observe(getViewLifecycleOwner(), state -> render(view, state));
+        // A new name shows in the greeting right away, even before joining a household.
+        getChildFragmentManager().setFragmentResultListener(EditProfileSheet.RESULT, getViewLifecycleOwner(),
+                (key, result) -> render(view, session.current()));
     }
 
     private void render(View view, HouseholdState state) {
@@ -239,21 +240,8 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
     }
 
     private void showProfile() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
-        String name = user.getDisplayName() == null || user.getDisplayName().isEmpty()
-                ? getString(R.string.app_name) : user.getDisplayName();
-        new MaterialAlertDialogBuilder(requireContext())
-                .setIcon(R.drawable.ic_account)
-                .setTitle(name)
-                .setMessage(getString(R.string.profile_signed_in_as, user.getEmail()))
-                .setNeutralButton(R.string.my_household, (d, w) ->
-                        startActivity(new Intent(requireContext(), HouseholdDashboardActivity.class)))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.logout, (d, w) -> {
-                    if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).signOut();
-                })
-                .show();
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        ProfileSheet.open(getChildFragmentManager());
     }
 
     private void openTab(int id) {

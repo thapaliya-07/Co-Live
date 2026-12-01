@@ -454,4 +454,20 @@
     <string name="complete_subtitle">We\'ve added a date of birth and updated guidelines. This only takes a moment.</string>
     <string name="complete_continue">Continue</string>
     <string name="complete_sign_out">Log out instead</string>
+
+    <!-- Profile: edit name and change email (test cases PRO-02 TC2 to TC4). -->
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_change_email">Change email</string>
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_body">This is the name your roommates see on chores, bills and the house board.</string>
+    <string name="profile_saved">Profile updated</string>
+    <string name="change_email_title">Change your email</string>
+    <string name="change_email_body">Enter your new email and your current password. We\'ll send a link to the new address, and your email changes once you tap it.</string>
+    <string name="change_email_new">New email</string>
+    <string name="change_email_password">Current password</string>
+    <string name="change_email_send">Send verification link</string>
+    <string name="change_email_sent">Check %1$s and tap the link to finish. Until then, keep logging in with your current email. After the change you\'ll be asked to log in again.</string>
+    <string name="change_email_wrong_password">That password isn\'t right. Try again or reset it from the log in screen.</string>
+    <string name="change_email_done">Got it</string>
+    <string name="error_same_email">That\'s already your email</string>
 </resources>

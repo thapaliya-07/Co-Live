@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, collection, runTransaction, serverTimestamp, Timestamp, deleteDoc, query,
-  where, deleteField,
+  where, deleteField, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -530,4 +530,20 @@ test('the author edits; the author or admin pins and deletes', async () => {
   await assertFails(updateDoc(ref(db('bob')), { postedBy: 'carol' }));
   await assertFails(deleteDoc(ref(db('carol'))));
   await assertSucceeds(deleteDoc(ref(db('alice'))));
+});
+
+test('edit profile: you rename yourself on your profile and membership in one write, nobody else', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice')));
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  const fs = db('alice');
+  const batch = writeBatch(fs);
+  batch.set(doc(fs, 'users', 'alice'), { displayName: 'Alice Rivera', updatedAt: serverTimestamp() }, { merge: true });
+  batch.update(doc(fs, 'households', HID, 'members', 'alice'), { displayName: 'Alice Rivera' });
+  await assertSucceeds(batch.commit());
+  // Names over 60 characters, other fields on the membership, and other people's names are refused.
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'members', 'alice'), { displayName: 'x'.repeat(61) }));
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'members', 'alice'),
+    { displayName: 'Alice', chorePoints: 99 }));
+  await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { displayName: 'x'.repeat(61) }, { merge: true }));
+  await assertFails(updateDoc(doc(db('mallory'), 'households', HID, 'members', 'alice'), { displayName: 'Hacked' }));
 });
