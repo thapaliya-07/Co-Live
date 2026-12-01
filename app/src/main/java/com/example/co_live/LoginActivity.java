@@ -29,6 +29,8 @@ public class LoginActivity extends AuthActivity {
         findViewById(R.id.navigationButton).setOnClickListener(view ->
                 startActivity(new Intent(this, RegisterActivity.class)));
         findViewById(R.id.submitButton).setOnClickListener(view -> validateForm());
+        findViewById(R.id.forgotPasswordButton).setOnClickListener(view ->
+                startActivity(new Intent(this, ForgotPasswordActivity.class)));
     }
 
     private void validateForm() {
