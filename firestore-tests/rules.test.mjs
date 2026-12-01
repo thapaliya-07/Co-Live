@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, collection, runTransaction, serverTimestamp, Timestamp, deleteDoc, query,
-  where, deleteField, onSnapshot,
+  where, deleteField, writeBatch, onSnapshot,
 } from 'firebase/firestore';
 
 let env;
@@ -85,11 +85,86 @@ async function houseWithTwo() {
   await assertSucceeds(join(db('bob'), 'bob'));
 }
 
-test('sign-up saves name and phone, only for yourself', async () => {
+test('sign-up saves your name, only for yourself', async () => {
   await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'),
-    { uid: 'alice', displayName: 'Alice Doe', phone: '+1 555 0100', updatedAt: serverTimestamp() }, { merge: true }));
+    { uid: 'alice', displayName: 'Alice Doe', updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(doc(db('mallory'), 'users', 'alice'), { displayName: 'Hacked' }, { merge: true }));
   await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { householdId: HID, membershipId: 'x' }, { merge: true }));
+});
+
+// Sign-up also stores the birth date (13+), the email and which Community Guidelines version was accepted, and when.
+function isoYearsAgo(years, days = 0) {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - years);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function fullProfile(uid, extra = {}) {
+  return {
+    uid, displayName: 'Alice Doe', email: `${uid}@example.com`, dateOfBirth: '2003-05-07',
+    guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp(), createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), ...extra,
+  };
+}
+
+test('sign-up saves birth date, email and the guidelines agreement', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice'), { merge: true }));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if (saved.dateOfBirth !== '2003-05-07' || saved.guidelinesVersion !== 1 || !saved.guidelinesAcceptedAt) {
+    throw new Error('profile fields were not stored');
+  }
+});
+
+test('sign-up needs no phone number; accounts made earlier may still keep one', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice')));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if ('phone' in saved) throw new Error('a phone number was stored');
+  await assertSucceeds(setDoc(doc(db('bob'), 'users', 'bob'), fullProfile('bob', { phone: '+1 555 0100' })));
+});
+
+test('nobody under 13 can sign up, and birth dates must be real dates', async () => {
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { dateOfBirth: isoYearsAgo(13, -2) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(12) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(13, 3) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(-1) })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: isoYearsAgo(125) })));
+  for (const bad of ['2003-5-7', '2003-13-01', '2003-00-10', '2003-05-32', '07/05/2003', 20030507]) {
+    await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { dateOfBirth: bad })));
+  }
+});
+
+test('the agreement time comes from the server and versions only move forward', async () => {
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'),
+    fullProfile('a', { guidelinesAcceptedAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: 0 })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: '1' })));
+  await assertFails(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesAcceptedAt: null })));
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a', { guidelinesVersion: 2 })));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'),
+    { guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('a'), 'users', 'a'),
+    { guidelinesVersion: 3, guidelinesAcceptedAt: serverTimestamp() }));
+});
+
+test('birth date and email cannot be changed or faked later', async () => {
+  await assertSucceeds(setDoc(doc(db('a'), 'users', 'a'), fullProfile('a')));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { dateOfBirth: '1990-01-01' }));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { email: 'someone@else.com' }));
+  await assertFails(updateDoc(doc(db('a'), 'users', 'a'), { createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { email: 'not-me@example.com' })));
+  await assertFails(setDoc(doc(db('b'), 'users', 'b'), fullProfile('b', { isAdmin: true })));
+  await assertSucceeds(updateDoc(doc(db('a'), 'users', 'a'), { displayName: 'Alice D', updatedAt: serverTimestamp() }));
+});
+
+test('an older account adds its birth date and agreement after joining a house', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), {
+    uid: 'alice', dateOfBirth: '1999-12-31', guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if (saved.householdId !== HID || saved.dateOfBirth !== '1999-12-31') throw new Error('household pointer lost');
 });
 
 test('creating a household works and outsiders cannot read it', async () => {
@@ -316,7 +391,10 @@ function resolve(fs, pid, confirm) {
     const { payerId, amountCents, billId } = payment.data();
     const bill = await tx.get(doc(fs, 'households', HID, 'bills', billId));
     const share = bill.data().shares[payerId];
-    const changes = { [`shares.${payerId}.pendingCents`]: Math.max(0, share.pendingCents - amountCents) };
+    const changes = {
+      resolvedPayer: payerId,
+      [`shares.${payerId}.pendingCents`]: Math.max(0, share.pendingCents - amountCents),
+    };
     if (confirm) {
       changes[`shares.${payerId}.paidCents`] = share.paidCents + amountCents;
       changes.amountPaidCents = bill.data().amountPaidCents + amountCents;
@@ -390,6 +468,45 @@ test('only the payer edits a bill\'s details, and never the amount', async () =>
   await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), { totalCents: 1 }));
   await assertFails(deleteDoc(doc(db('alice'), 'households', HID, 'bills', bid)));
   await assertFails(getDocs(billsOf(db('mallory'))));
+});
+
+// A bill's agreed split is fixed once it is created. When the payee (the roommate who paid the bill)
+// confirms or rejects a payment, only that one payer's settlement moves; the owed amounts cannot be
+// rewritten, the payee's own share cannot change, and no unrelated share can be touched.
+test('the payee resolving a payment cannot rewrite the agreed split', async () => {
+  await houseWithTwo();
+  const bid = await addBill(db('alice'), 'alice');       // 3000, split 1500/1500, Alice is payee
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1500));
+  const bill = (fs) => doc(fs, 'households', HID, 'bills', bid);
+  const alice = db('alice');
+
+  // Inflating Bob's owed amount under the cover of a resolve.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.amountCents': 999999999 }));
+  // Crediting Bob paid without any pending payment behind it.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.paidCents': 1500, amountPaidCents: 3000 }));
+  // Touching the payee's own share.
+  await assertFails(updateDoc(bill(alice), { 'shares.alice.amountCents': 0, resolvedPayer: 'alice' }));
+  // Changing a field other than paid/pending on the payer's share.
+  await assertFails(updateDoc(bill(alice), { 'shares.bob.email': 'evil@x', resolvedPayer: 'bob' }));
+
+  // The legitimate confirm still settles the bill.
+  await assertSucceeds(resolve(alice, await onlyPayment(db('bob')), true));
+});
+
+test('a resolve moves only the one payer named, not several shares at once', async () => {
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  await assertSucceeds(join(db('bob'), 'bob'));
+  await assertSucceeds(join(db('carol'), 'carol'));
+  const bid = await addBill(db('alice'), 'alice',
+    { total: 3000, shares: { alice: 1000, bob: 1000, carol: 1000 } });
+  await assertSucceeds(pay(db('bob'), 'bob', bid, 1000));
+  await assertSucceeds(pay(db('carol'), 'carol', bid, 1000));
+  // Alice tries to clear both Bob and Carol in a single resolve write.
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'bills', bid), {
+    'shares.bob.pendingCents': 0, 'shares.bob.paidCents': 1000,
+    'shares.carol.pendingCents': 0, 'shares.carol.paidCents': 1000,
+    amountPaidCents: 3000,
+  }));
 });
 
 // ---------- Groceries (GroceryRepository) ----------
@@ -519,4 +636,20 @@ test('the author edits; the author or admin pins and deletes', async () => {
   await assertFails(updateDoc(ref(db('bob')), { postedBy: 'carol' }));
   await assertFails(deleteDoc(ref(db('carol'))));
   await assertSucceeds(deleteDoc(ref(db('alice'))));
+});
+
+test('edit profile: you rename yourself on your profile and membership in one write, nobody else', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice')));
+  await assertSucceeds(createHousehold(db('alice'), 'alice'));
+  const fs = db('alice');
+  const batch = writeBatch(fs);
+  batch.set(doc(fs, 'users', 'alice'), { displayName: 'Alice Rivera', updatedAt: serverTimestamp() }, { merge: true });
+  batch.update(doc(fs, 'households', HID, 'members', 'alice'), { displayName: 'Alice Rivera' });
+  await assertSucceeds(batch.commit());
+  // Names over 60 characters, other fields on the membership, and other people's names are refused.
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'members', 'alice'), { displayName: 'x'.repeat(61) }));
+  await assertFails(updateDoc(doc(db('alice'), 'households', HID, 'members', 'alice'),
+    { displayName: 'Alice', chorePoints: 99 }));
+  await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { displayName: 'x'.repeat(61) }, { merge: true }));
+  await assertFails(updateDoc(doc(db('mallory'), 'households', HID, 'members', 'alice'), { displayName: 'Hacked' }));
 });

@@ -3,7 +3,6 @@ package com.example.co_live.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.text.format.DateUtils;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
@@ -113,18 +112,26 @@ public final class Ui {
     }
 
     public static void confirmTap(View view) {
-        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        Motion.confirm(view);
     }
 
-    /** Fades a view in or out instead of popping, for calm state changes. */
+    /** Fades a view in (rising a little) or out instead of popping, for calm state changes. */
     public static void fade(View view, boolean visible) {
         view.animate().cancel();
+        if (!Motion.enabled(view.getContext())) {
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            view.setVisibility(visible ? View.VISIBLE : View.GONE);
+            return;
+        }
         if (visible) {
             if (view.getVisibility() != View.VISIBLE) {
                 view.setAlpha(0f);
+                view.setTranslationY(8 * view.getResources().getDisplayMetrics().density);
                 view.setVisibility(View.VISIBLE);
             }
-            view.animate().alpha(1f).setDuration(180).start();
+            view.animate().alpha(1f).translationY(0f).setDuration(Motion.SETTLE)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         } else if (view.getVisibility() == View.VISIBLE) {
             view.animate().alpha(0f).setDuration(120).withEndAction(() -> {
                 view.setVisibility(View.GONE);

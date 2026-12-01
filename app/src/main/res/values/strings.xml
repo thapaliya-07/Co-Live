@@ -1,23 +1,20 @@
 <resources>
     <string name="app_name">Co-Live</string>
-    <string name="login_subtitle">Shared living, made calm. Log in to see what\'s up at home.</string>
-    <string name="register_subtitle">Set up your account in a minute. Your roommates will see your name.</string>
+    <string name="login_subtitle">Log in to see what\'s up at your place.</string>
+    <string name="register_subtitle">It takes about a minute. Your roommates will see your name.</string>
     <string name="full_name">Full name</string>
     <string name="email">Email</string>
-    <string name="phone">Phone number</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
     <string name="login">Log in</string>
-    <string name="register">Register</string>
-    <string name="create_account">New here? Create an account</string>
+    <string name="register">Create account</string>
+    <string name="create_account">Create an account</string>
     <string name="back_to_login">I already have an account</string>
     <string name="error_required">This field is required</string>
     <string name="error_email">Enter a valid email address</string>
     <string name="error_password_length">Password must contain at least 8 characters</string>
     <string name="error_password_match">Passwords must match</string>
-    <string name="error_phone">Enter a valid phone number</string>
     <string name="auth_loading">Authenticating, please wait</string>
-    <string name="forgot_password">Forgot Password?</string>
     <string name="reset_password_title">Reset your password</string>
     <string name="reset_password_instructions">Enter the email address you used to sign up for CO-LIVE.</string>
     <string name="reset_password_send">Send reset email</string>
@@ -113,11 +110,11 @@
     <string name="home_setup_body">Create your home or join one with a roommate\'s code.</string>
     <string name="home_up_next">Up next for you</string>
     <string name="home_nothing_due">Nothing on your plate. Enjoy the calm.</string>
-    <string name="stat_your_points">your chore points</string>
-    <string name="stat_household_open">open chores at home</string>
+    <string name="stat_your_points">Your points</string>
+    <string name="stat_household_open">Open chores</string>
     <string name="stat_you_owe">you owe</string>
     <string name="stat_owed_to_you">owed to you</string>
-    <string name="stat_to_buy">on the shopping list</string>
+    <string name="stat_to_buy">To buy</string>
 
     <!-- Empty and error states -->
     <string name="empty_no_household_title">No home yet</string>
@@ -362,7 +359,7 @@
     <string name="board_pinned">Pinned</string>
     <string name="board_edited">edited</string>
     <string name="board_empty">Nothing here yet. Post a reminder, a heads-up about a visitor, or a house rule.</string>
-    <string name="board_empty_short">Nothing on the board yet. Tap Post to share news with everyone.</string>
+    <string name="board_empty_short">Nothing on the board yet. Tap + to share news with everyone.</string>
     <string name="board_edit">Edit</string>
     <string name="board_pin">Pin to the top</string>
     <string name="board_unpin">Unpin</string>
@@ -371,4 +368,113 @@
     <string name="board_delete_title">Delete this post?</string>
     <string name="board_delete_message">It will be removed from the board for everyone.</string>
     <string name="board_deleted">Post deleted</string>
+
+    <!-- Redesign: Home balance, swipes, slide to pay and the first-run welcome. -->
+    <string name="home_balance_owe">You owe</string>
+    <string name="home_balance_owed">You\'re owed</string>
+    <string name="home_balance_square">All square</string>
+    <string name="home_balance_owe_sub">Settle up from Bills</string>
+    <string name="home_balance_owe_also">and %1$s is coming back to you</string>
+    <string name="home_balance_owed_sub">Coming back to you from roommates</string>
+    <string name="home_balance_square_sub">Nobody owes anybody right now</string>
+    <string name="swipe_hint">Swipe right to finish</string>
+    <string name="chore_swipe_done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="slide_to_pay">Slide to pay %1$s</string>
+    <string name="slide_to_pay_done">Sent to %1$s to confirm</string>
+    <string name="pay_other_amount">Pay a different amount</string>
+    <string name="bill_detail_meta">%1$s · Due %2$s</string>
+    <string name="bill_total_label">Bill total</string>
+    <string name="bill_your_share">Your share</string>
+    <string name="bill_your_share_pending">Your share · waiting for confirmation</string>
+    <string name="bill_share_sub">%1$s split · %2$s</string>
+    <string name="bill_share_sub_of">of %1$s · %2$s split · %3$s</string>
+    <string name="bill_you_paid">you paid the bill</string>
+    <string name="bill_paid_by_name">%1$s paid the bill</string>
+    <string name="share_detail">Share %1$s · paid %2$s</string>
+    <string name="bill_progress_settled">Settled. Everyone has paid.</string>
+    <plurals name="bill_progress">
+        <item quantity="one">%1$d of %2$d share settled</item>
+        <item quantity="other">%1$d of %2$d shares settled</item>
+    </plurals>
+
+    <string name="login_title">Welcome home</string>
+    <string name="register_title">Make yourself at home</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_get_started">Create an account</string>
+    <string name="welcome_have_account">I already have an account</string>
+    <string name="welcome_title_1">Home life, without the group chat</string>
+    <string name="welcome_body_1">Chores, bills and groceries for everyone you live with, in one quiet place.</string>
+    <string name="welcome_title_2">Chores that share themselves</string>
+    <string name="welcome_body_2">Co-Live hands each chore to whoever has done the least. Swipe it when it\'s done and earn points.</string>
+    <string name="welcome_title_3">Bills that settle up</string>
+    <string name="welcome_body_3">Split any bill, slide to pay your share and see who\'s square at a glance.</string>
+    <string name="welcome_page">Page %1$d of %2$d</string>
+
+    <!-- Opening screens: logo, forgot password, date of birth, guidelines. -->
+    <string name="transition_logo" translatable="false">colive_logo</string>
+    <string name="logo_description">Co-Live logo</string>
+    <string name="app_tagline">Shared living, made calm.</string>
+    <string name="login_new_here">new to Co-Live?</string>
+    <string name="login_terms_notice">By continuing you agree to our %1$s.</string>
+    <string name="terms_link">Terms and Community Guidelines</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="forgot_title">Reset your password</string>
+    <string name="forgot_body">Enter the email you signed up with. We\'ll send a link to choose a new password.</string>
+    <string name="forgot_send">Send reset link</string>
+    <string name="forgot_sent">If an account uses %1$s, a reset link is on its way. Check your spam folder too.</string>
+    <string name="forgot_done">Back to log in</string>
+    <string name="date_of_birth">Date of birth</string>
+    <string name="date_of_birth_helper">You need to be 13 or older. Only you can see this.</string>
+    <string name="date_of_birth_pick">Choose your date of birth</string>
+    <string name="error_too_young">You need to be at least 13 to use Co-Live</string>
+    <string name="error_birth_date">Check this date</string>
+    <string name="error_must_agree">Please agree to continue</string>
+    <string name="agree_terms">I agree to the Co-Live %1$s.</string>
+    <string name="password_strength_0">Too short</string>
+    <string name="password_strength_1">Weak</string>
+    <string name="password_strength_2">Fair</string>
+    <string name="password_strength_3">Good</string>
+    <string name="password_strength_4">Strong</string>
+    <string name="password_strength_description">Password strength: %1$s</string>
+    <string name="back">Back</string>
+    <string name="guidelines_toolbar">Terms and guidelines</string>
+    <string name="guidelines_title">A calm home runs on a few simple promises</string>
+    <string name="guidelines_version">Version %1$d · November 2026</string>
+    <string name="guidelines_1_title">Be kind</string>
+    <string name="guidelines_1_body">No harassment, hate, threats or bullying on the House board or anywhere else in the app.</string>
+    <string name="guidelines_2_title">Be honest with money</string>
+    <string name="guidelines_2_body">Only add real bills and payments, split them fairly, and confirm payments you have actually received.</string>
+    <string name="guidelines_3_title">Do your share</string>
+    <string name="guidelines_3_body">Finish the chores you take, or hand them over early so nobody is left guessing.</string>
+    <string name="guidelines_4_title">Respect privacy</string>
+    <string name="guidelines_4_body">What\'s shared in your house stays in your house. Don\'t copy roommates\' details anywhere else.</string>
+    <string name="guidelines_5_title">Keep your account yours</string>
+    <string name="guidelines_5_body">You must be 13 or older. Use your real name, keep your password to yourself, and tell us if something looks wrong.</string>
+    <string name="terms_heading">Terms of use</string>
+    <string name="terms_body">Co-Live is a student project offered as is. You are responsible for what you post and for settling real money with your roommates. We may remove content or accounts that break these guidelines.</string>
+    <string name="privacy_heading">Your data</string>
+    <string name="privacy_body">We store your name, email, date of birth, the date you agreed to these terms, and your household\'s chores, bills and groceries in Google Firebase. Only you can see your date of birth and phone number in your profile. Ask your household admin or the Co-Live team to delete your account at any time.</string>
+    <string name="guidelines_agree">I agree</string>
+    <string name="complete_title">One more step</string>
+    <string name="complete_subtitle">We\'ve added a date of birth and updated guidelines. This only takes a moment.</string>
+    <string name="complete_continue">Continue</string>
+    <string name="complete_sign_out">Log out instead</string>
+
+    <!-- Profile: edit name and change email (test cases PRO-02 TC2 to TC4). -->
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_change_email">Change email</string>
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_body">This is the name your roommates see on chores, bills and the house board.</string>
+    <string name="profile_saved">Profile updated</string>
+    <string name="change_email_title">Change your email</string>
+    <string name="change_email_body">Enter your new email and your current password. We\'ll send a link to the new address, and your email changes once you tap it.</string>
+    <string name="change_email_new">New email</string>
+    <string name="change_email_password">Current password</string>
+    <string name="change_email_send">Send verification link</string>
+    <string name="change_email_sent">Check %1$s and tap the link to finish. Until then, keep logging in with your current email. After the change you\'ll be asked to log in again.</string>
+    <string name="change_email_wrong_password">That password isn\'t right. Try again or reset it from the log in screen.</string>
+    <string name="change_email_done">Got it</string>
+    <string name="error_same_email">That\'s already your email</string>
 </resources>

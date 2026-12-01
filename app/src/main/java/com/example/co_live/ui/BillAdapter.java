@@ -92,7 +92,7 @@ public class BillAdapter extends ListAdapter<DocumentSnapshot, BillAdapter.Holde
             meta.setText(context.getString(R.string.chore_meta, category == null ? "" : category,
                     open ? when : context.getString(R.string.bill_status_settled)));
             meta.setTextColor(ContextCompat.getColor(context,
-                    overdue ? R.color.colive_error : R.color.colive_on_surface_variant));
+                    overdue ? R.color.colive_owe : R.color.colive_on_surface_variant));
             total.setText(Ui.money(BillRepository.cents(bill.getData(), "totalCents")));
 
             long mine = state == null ? 0 : state.myPositionCents(bill);

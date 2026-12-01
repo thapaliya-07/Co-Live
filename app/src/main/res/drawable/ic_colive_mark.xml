@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Co-Live mark: one roof over two residents. Used on the splash, log in and sign-up screens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/colive_hero_wave"
+        android:pathData="M13,0H35A13,13 0,0 1,48 13V35A13,13 0,0 1,35 48H13A13,13 0,0 1,0 35V13A13,13 0,0 1,13 0Z" />
+    <path
+        android:pathData="M11,23.5L24,12.5L37,23.5"
+        android:strokeWidth="3.2"
+        android:strokeColor="@color/colive_on_hero"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M14.5,22V33.5A2.5,2.5 0,0 0,17 36H31A2.5,2.5 0,0 0,33.5 33.5V22"
+        android:strokeWidth="3.2"
+        android:strokeColor="@color/colive_on_hero"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/colive_sand"
+        android:pathData="M21,28.5m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillAlpha="0.92"
+        android:fillColor="@color/colive_on_hero"
+        android:pathData="M27,28.5m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

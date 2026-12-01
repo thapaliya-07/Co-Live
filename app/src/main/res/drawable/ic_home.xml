@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Line icon, drawn to match the rest of the set: 1.8 stroke, round ends, 24 grid. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
+    android:autoMirrored="false"
     android:tint="?attr/colorControlNormal"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z" />
+        android:fillColor="#00000000"
+        android:pathData="M4,10.5 L12,4 L20,10.5 L20,19 A1,1 0 0 1 19,20 L14.5,20 L14.5,14.5 L9.5,14.5 L9.5,20 L5,20 A1,1 0 0 1 4,19 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

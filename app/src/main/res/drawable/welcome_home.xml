@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First-run page 1: a calm little house. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:fillColor="@color/colive_primary_container"
+        android:pathData="M120,16 A104,104 0 1 1 119.99,16 Z" />
+    <path
+        android:fillColor="@color/colive_card"
+        android:pathData="M64,118 L120,72 L176,118 L176,176 A6,6 0 0 1 170,182 L136,182 L136,144 L104,144 L104,182 L70,182 A6,6 0 0 1 64,176 Z"
+        android:strokeColor="@color/colive_primary"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/avatar_3"
+        android:pathData="M164,60 A10,10 0 1 1 163.99,60 Z" />
+</vector>

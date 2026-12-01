@@ -9,21 +9,18 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.co_live.CreateHouseholdActivity;
-import com.example.co_live.HouseholdDashboardActivity;
 import com.example.co_live.JoinHouseholdActivity;
 import com.example.co_live.MainActivity;
 import com.example.co_live.R;
-import com.example.co_live.data.ChoreRepository;
 import com.example.co_live.model.Announcement;
 import com.example.co_live.model.Chore;
 import com.example.co_live.model.Roommate;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import java.util.ArrayList;
@@ -32,13 +29,17 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Home: a calm summary of today, the user's next chores and the household at a glance. */
+/**
+ * Home: a calm summary of today. The balance sits on a slow wave, numbers count up once, and the
+ * next chores can be swiped away right here.
+ */
 public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
     private static final int UP_NEXT = 3;
     private static final int BOARD_PREVIEW = 2;
 
-    private final ChoreRepository repository = new ChoreRepository();
     private SessionViewModel session;
+    private ChoreCompleter completer;
+    private boolean rose;
     private ChoreAdapter adapter;
     private AnnouncementAdapter board;
     // Posts newer than this keep their "New" tag while Home is on screen.
@@ -56,9 +57,14 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         Ui.padForStatusBar(view.findViewById(R.id.homeContent));
         session = new ViewModelProvider(requireActivity()).get(SessionViewModel.class);
         adapter = new ChoreAdapter(this);
+        completer = new ChoreCompleter(this, session, () -> {
+            View root = getView();
+            if (root != null) render(root, session.current());
+        });
         RecyclerView chores = view.findViewById(R.id.homeChores);
         chores.setLayoutManager(new LinearLayoutManager(requireContext()));
         chores.setAdapter(adapter);
+        ChoreSwipe.attach(chores, adapter, chore -> completer.complete(chore, null));
         board = new AnnouncementAdapter(post -> BoardSheet.open(getChildFragmentManager()), 4);
         RecyclerView boardList = view.findViewById(R.id.homeBoard);
         boardList.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -77,6 +83,8 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         view.findViewById(R.id.homeSeeAll).setOnClickListener(v -> openTab(R.id.nav_chores));
         view.findViewById(R.id.homeOweCard).setOnClickListener(v -> openTab(R.id.nav_bills));
         view.findViewById(R.id.homeGroceryCard).setOnClickListener(v -> openTab(R.id.nav_grocery));
+        view.findViewById(R.id.homePointsCard).setOnClickListener(v -> openTab(R.id.nav_roommates));
+        view.findViewById(R.id.homeOpenCard).setOnClickListener(v -> openTab(R.id.nav_chores));
         view.findViewById(R.id.homeBoardSeeAll).setOnClickListener(v -> BoardSheet.open(getChildFragmentManager()));
         view.findViewById(R.id.homeBoardPost).setOnClickListener(v -> PostSheet.open(getChildFragmentManager(), null));
         view.findViewById(R.id.homeAddChore).setOnClickListener(v -> {
@@ -85,6 +93,9 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
             }
         });
         session.state().observe(getViewLifecycleOwner(), state -> render(view, state));
+        // A new name shows in the greeting right away, even before joining a household.
+        getChildFragmentManager().setFragmentResultListener(EditProfileSheet.RESULT, getViewLifecycleOwner(),
+                (key, result) -> render(view, session.current()));
     }
 
     private void render(View view, HouseholdState state) {
@@ -125,7 +136,8 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
 
         int visible = ready ? View.VISIBLE : View.GONE;
         view.findViewById(R.id.homeStats).setVisibility(visible);
-        view.findViewById(R.id.homeStats2).setVisibility(visible);
+        view.findViewById(R.id.homeOweCard).setVisibility(visible);
+        view.findViewById(R.id.homeWave).setVisibility(visible);
         view.findViewById(R.id.homeBoardHeader).setVisibility(visible);
         view.findViewById(R.id.homeUpNextHeader).setVisibility(visible);
         view.findViewById(R.id.homeAddChore).setVisibility(visible);
@@ -136,18 +148,22 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
             view.findViewById(R.id.homeBoardEmpty).setVisibility(View.GONE);
             return;
         }
-        ((TextView) view.findViewById(R.id.homePoints)).setText(String.valueOf(me == null ? 0 : me.getChorePoints()));
-        ((TextView) view.findViewById(R.id.homeOpen)).setText(String.valueOf(state.openChores().size()));
-        List<Chore> mine = state.openChoresFor(state.myUid);
+        if (!rose) {
+            // The first time Home has data, the numbers count up and the cards rise in, once.
+            rose = true;
+            Motion.rise(view.findViewById(R.id.homeHouseCard), 60);
+            Motion.rise(view.findViewById(R.id.homeStats), 120);
+        }
+        Motion.Format count = String::valueOf;
+        Motion.countTo(view.findViewById(R.id.homePoints), me == null ? 0 : me.getChorePoints(), count);
+        Motion.countTo(view.findViewById(R.id.homeOpen), state.openChores().size(), count);
+        Motion.countTo(view.findViewById(R.id.homeToBuy), state.toBuy().size(), count);
+        List<Chore> mine = completer.visible(state.openChoresFor(state.myUid));
         List<Chore> upNext = mine.subList(0, Math.min(UP_NEXT, mine.size()));
         adapter.submit(new ArrayList<>(upNext), state);
         view.findViewById(R.id.homeNothingDue).setVisibility(upNext.isEmpty() ? View.VISIBLE : View.GONE);
-
-        long owe = state.iOweCents();
-        long owed = state.owedToMeCents();
-        ((TextView) view.findViewById(R.id.homeOwe)).setText(Ui.money(owe > 0 ? owe : owed));
-        ((TextView) view.findViewById(R.id.homeOweLabel)).setText(owe > 0 ? R.string.stat_you_owe : R.string.stat_owed_to_you);
-        ((TextView) view.findViewById(R.id.homeToBuy)).setText(String.valueOf(state.toBuy().size()));
+        view.findViewById(R.id.homeSwipeHint).setVisibility(upNext.isEmpty() ? View.GONE : View.VISIBLE);
+        renderBalance(view, BalanceSummary.of(state.iOweCents(), state.owedToMeCents()));
 
         if (boardSeenUpTo == Long.MAX_VALUE) boardSeenUpTo = BoardSeen.seenUpTo(requireContext(), state.householdId);
         List<Announcement> posts = state.announcements.subList(0, Math.min(BOARD_PREVIEW, state.announcements.size()));
@@ -157,9 +173,45 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
         if (!isHidden()) BoardSeen.markSeen(requireContext(), state.householdId, state.announcements);
     }
 
+    /** The big number: what I owe first, otherwise what is coming back, otherwise all square. */
+    private void renderBalance(View view, BalanceSummary balance) {
+        TextView label = view.findViewById(R.id.homeOweLabel);
+        TextView sub = view.findViewById(R.id.homeOweSub);
+        WaveView wave = view.findViewById(R.id.homeWave);
+        int accent = ContextCompat.getColor(requireContext(),
+                balance.kind == BalanceSummary.Kind.YOU_OWE ? R.color.colive_owe : R.color.colive_primary);
+        switch (balance.kind) {
+            case YOU_OWE:
+                label.setText(R.string.home_balance_owe);
+                sub.setText(balance.otherCents > 0
+                        ? getString(R.string.home_balance_owe_also, Ui.money(balance.otherCents))
+                        : getString(R.string.home_balance_owe_sub));
+                break;
+            case OWED_TO_YOU:
+                label.setText(R.string.home_balance_owed);
+                sub.setText(R.string.home_balance_owed_sub);
+                break;
+            default:
+                label.setText(R.string.home_balance_square);
+                sub.setText(R.string.home_balance_square_sub);
+        }
+        sub.setTextColor(accent);
+        wave.setColor(accent);
+        // A settled house gets a calmer sea.
+        wave.setIntensity(balance.kind == BalanceSummary.Kind.ALL_SQUARE ? 0.45f : 1f);
+        Motion.countTo(view.findViewById(R.id.homeOwe), balance.amountCents, Ui::money);
+    }
+
+    @Override
+    public void onStop() {
+        if (completer != null) completer.flush();
+        super.onStop();
+    }
+
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
+        if (hidden && completer != null) completer.flush();
         HouseholdState state = session == null ? null : session.current();
         if (state == null || !state.isReady()) return;
         if (hidden) {
@@ -188,21 +240,8 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
     }
 
     private void showProfile() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
-        String name = user.getDisplayName() == null || user.getDisplayName().isEmpty()
-                ? getString(R.string.app_name) : user.getDisplayName();
-        new MaterialAlertDialogBuilder(requireContext())
-                .setIcon(R.drawable.ic_account)
-                .setTitle(name)
-                .setMessage(getString(R.string.profile_signed_in_as, user.getEmail()))
-                .setNeutralButton(R.string.my_household, (d, w) ->
-                        startActivity(new Intent(requireContext(), HouseholdDashboardActivity.class)))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.logout, (d, w) -> {
-                    if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).signOut();
-                })
-                .show();
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        ProfileSheet.open(getChildFragmentManager());
     }
 
     private void openTab(int id) {
@@ -211,18 +250,8 @@ public class HomeFragment extends Fragment implements ChoreAdapter.Listener {
 
     @Override
     public void onComplete(Chore chore) {
-        HouseholdState state = session.current();
-        if (!state.isReady()) return;
-        repository.complete(state.householdId, chore.getChoreId(), state.memberUids())
-                .addOnCompleteListener(requireActivity(), task -> {
-                    View root = getView();
-                    if (!isAdded() || root == null) return;
-                    String message = task.isSuccessful()
-                            ? getString(R.string.chore_completed, Ui.pointsLabel(requireContext(), chore.getPoints()))
-                            : Errors.message(requireContext(), task.getException());
-                    if (!task.isSuccessful()) adapter.notifyDataSetChanged();
-                    Snackbar.make(root, message, Snackbar.LENGTH_SHORT).show();
-                });
+        // Ticked the circle: if it didn't count, untick it again.
+        if (!completer.complete(chore, null)) adapter.notifyDataSetChanged();
     }
 
     @Override

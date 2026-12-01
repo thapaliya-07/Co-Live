@@ -1,0 +1,91 @@
+package com.example.co_live.auth;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Checks the log in and sign-up forms before anything is sent. Kept free of Android so it is unit
+ * tested; the limits match firestore.rules (name 60) and AgePolicy. Sign-up asks for no phone number.
+ */
+public final class AuthForms {
+    public static final int NAME_MAX = 60;
+
+    // Something@something.tld, no spaces. Firebase does the strict check.
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
+
+    /** In screen order, so the first problem is the one to scroll to. */
+    public enum Field { NAME, EMAIL, BIRTH_DATE, PASSWORD, CONFIRM_PASSWORD, TERMS }
+
+    public enum Problem {
+        REQUIRED, TOO_LONG, INVALID_EMAIL, SAME_EMAIL, INVALID_DATE, TOO_YOUNG, TOO_SHORT, PASSWORDS_DIFFER,
+        MUST_AGREE
+    }
+
+    public static final class SignUp {
+        public String name;
+        public String email;
+        public BirthDate birthDate;
+        public String password;
+        public String confirmPassword;
+        public boolean agreed;
+    }
+
+    private AuthForms() {
+    }
+
+    public static Map<Field, Problem> check(SignUp form, BirthDate today) {
+        Map<Field, Problem> problems = new EnumMap<>(Field.class);
+        Problem name = ProfileEdits.nameProblem(form.name);
+        if (name != null) problems.put(Field.NAME, name);
+
+        Problem email = emailProblem(form.email);
+        if (email != null) problems.put(Field.EMAIL, email);
+
+        switch (AgePolicy.check(form.birthDate, today)) {
+            case MISSING:
+                problems.put(Field.BIRTH_DATE, Problem.REQUIRED);
+                break;
+            case TOO_YOUNG:
+                problems.put(Field.BIRTH_DATE, Problem.TOO_YOUNG);
+                break;
+            case IN_FUTURE:
+            case TOO_OLD:
+                problems.put(Field.BIRTH_DATE, Problem.INVALID_DATE);
+                break;
+            default:
+                break;
+        }
+
+        String password = form.password == null ? "" : form.password;
+        if (password.isEmpty()) problems.put(Field.PASSWORD, Problem.REQUIRED);
+        else if (password.length() < PasswordStrength.MIN_LENGTH) problems.put(Field.PASSWORD, Problem.TOO_SHORT);
+
+        String confirmation = form.confirmPassword == null ? "" : form.confirmPassword;
+        if (confirmation.isEmpty()) problems.put(Field.CONFIRM_PASSWORD, Problem.REQUIRED);
+        else if (!confirmation.equals(password)) problems.put(Field.CONFIRM_PASSWORD, Problem.PASSWORDS_DIFFER);
+
+        if (!form.agreed) problems.put(Field.TERMS, Problem.MUST_AGREE);
+        return problems;
+    }
+
+    public static Map<Field, Problem> checkLogin(String email, String password) {
+        Map<Field, Problem> problems = new EnumMap<>(Field.class);
+        Problem emailProblem = emailProblem(email);
+        if (emailProblem != null) problems.put(Field.EMAIL, emailProblem);
+        // Length rules belong to sign-up; Firebase decides whether an existing password is right.
+        if (password == null || password.isEmpty()) problems.put(Field.PASSWORD, Problem.REQUIRED);
+        return problems;
+    }
+
+    /** Null when the email looks usable. Also used by the forgot password sheet. */
+    public static Problem emailProblem(String email) {
+        String trimmed = trim(email);
+        if (trimmed.isEmpty()) return Problem.REQUIRED;
+        return EMAIL.matcher(trimmed).matches() ? null : Problem.INVALID_EMAIL;
+    }
+
+    private static String trim(String value) {
+        return value == null ? "" : value.trim();
+    }
+}

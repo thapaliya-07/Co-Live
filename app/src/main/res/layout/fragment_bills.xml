@@ -32,7 +32,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/billsHistory"
-                style="@style/Widget.Material3.Button.IconButton"
+                style="@style/Widget.CoLive.IconButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:contentDescription="@string/payment_history"
@@ -153,14 +153,14 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterOpenBills"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/bill_status_open" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/filterSettledBills"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.CoLive.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/bill_status_settled" />

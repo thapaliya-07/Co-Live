@@ -2,68 +2,60 @@ package com.example.co_live;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Patterns;
-
-import androidx.activity.EdgeToEdge;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-
+import android.view.inputmethod.EditorInfo;
+import androidx.core.app.ActivityOptionsCompat;
+import com.example.co_live.auth.AuthForms;
+import com.example.co_live.auth.AuthScreen;
+import com.example.co_live.ui.ForgotPasswordSheet;
+import com.example.co_live.ui.Motion;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
+import java.util.Map;
 
 public class LoginActivity extends AuthActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_login);
+        AuthScreen.setUp(this, savedInstanceState, true);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.authRoot), (view, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
-
-        findViewById(R.id.navigationButton).setOnClickListener(view ->
-                startActivity(new Intent(this, RegisterActivity.class)));
+        findViewById(R.id.navigationButton).setOnClickListener(view -> openRegister());
         findViewById(R.id.submitButton).setOnClickListener(view -> validateForm());
-        findViewById(R.id.forgotPasswordButton).setOnClickListener(view ->
-                startActivity(new Intent(this, ForgotPasswordActivity.class)));
+        findViewById(R.id.forgotButton).setOnClickListener(view -> {
+            if (getSupportFragmentManager().findFragmentByTag(ForgotPasswordSheet.TAG) == null) {
+                ForgotPasswordSheet.newInstance(text(R.id.emailInput).trim())
+                        .show(getSupportFragmentManager(), ForgotPasswordSheet.TAG);
+            }
+        });
+        AuthScreen.link(findViewById(R.id.termsNotice), R.string.login_terms_notice, R.string.terms_link,
+                () -> startActivity(GuidelinesActivity.intent(this, false)));
+        // "Done" on the keyboard logs in, so nobody has to reach for the button.
+        ((TextInputEditText) findViewById(R.id.passwordInput)).setOnEditorActionListener((view, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            validateForm();
+            return true;
+        });
+    }
+
+    /** The logo glides from here into the sign-up header instead of jumping. */
+    private void openRegister() {
+        Intent intent = new Intent(this, RegisterActivity.class);
+        if (Motion.enabled(this)) {
+            intent.putExtra(RegisterActivity.EXTRA_SHARED_LOGO, true);
+            ActivityOptionsCompat options = ActivityOptionsCompat.makeSceneTransitionAnimation(this,
+                    findViewById(R.id.authLogo), getString(R.string.transition_logo));
+            startActivity(intent, options.toBundle());
+        } else {
+            startActivity(intent);
+        }
     }
 
     private void validateForm() {
-        if (isSubmitting()) {
-            return;
-        }
-        TextInputLayout emailLayout = findViewById(R.id.emailLayout);
-        emailLayout.setError(null);
-        TextInputLayout passwordLayout = findViewById(R.id.passwordLayout);
-        passwordLayout.setError(null);
-        boolean valid = true;
-        String email = text(R.id.emailInput).trim();
-        if (email.isEmpty()) {
-            emailLayout.setError(getString(R.string.error_required));
-            valid = false;
-        } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            emailLayout.setError(getString(R.string.error_email));
-            valid = false;
-        }
+        if (isSubmitting()) return;
+        clearErrors(R.id.emailLayout, R.id.passwordLayout);
+        String email = text(R.id.emailInput);
         String password = text(R.id.passwordInput);
-        // Length rules belong to sign-up; Firebase decides whether an existing password is right.
-        if (password.isEmpty()) {
-            passwordLayout.setError(getString(R.string.error_required));
-            valid = false;
-        }
-        if (valid) {
-            submitAuthentication(email, password, false);
-        }
-    }
-
-    private String text(int inputId) {
-        TextInputEditText input = findViewById(inputId);
-        return input.getText() == null ? "" : input.getText().toString();
+        Map<AuthForms.Field, AuthForms.Problem> problems = AuthForms.checkLogin(email, password);
+        if (problems.isEmpty()) submitLogin(email, password);
+        else showProblems(problems);
     }
 }
-

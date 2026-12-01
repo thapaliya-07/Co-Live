@@ -11,24 +11,21 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.co_live.HouseholdDashboardActivity;
 import com.example.co_live.R;
-import com.example.co_live.data.ChoreRepository;
 import com.example.co_live.model.Chore;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
-import com.google.android.material.snackbar.Snackbar;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Chore list (UML Chore + Roommate.viewMyChores): Mine, All and Done, with add, finish and take. */
 public class ChoresFragment extends Fragment implements ChoreAdapter.Listener {
     private SessionViewModel session;
-    private final ChoreRepository repository = new ChoreRepository();
+    private ChoreCompleter completer;
     private ChoreAdapter adapter;
     private ChipGroup filter;
     private RecyclerView list;
@@ -57,9 +54,10 @@ public class ChoresFragment extends Fragment implements ChoreAdapter.Listener {
         addButton = view.findViewById(R.id.addChoreButton);
 
         adapter = new ChoreAdapter(this);
+        completer = new ChoreCompleter(this, session, () -> render(session.current()));
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
-        attachSwipeToComplete();
+        ChoreSwipe.attach(list, adapter, chore -> completer.complete(chore, addButton));
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -91,7 +89,7 @@ public class ChoresFragment extends Fragment implements ChoreAdapter.Listener {
             return;
         }
         addButton.show();
-        List<Chore> shown = choresFor(state);
+        List<Chore> shown = completer.visible(choresFor(state));
         adapter.submit(shown, state);
         if (!animatedOnce && !shown.isEmpty()) {
             animatedOnce = true;
@@ -135,46 +133,22 @@ public class ChoresFragment extends Fragment implements ChoreAdapter.Listener {
         Ui.fade(empty, true);
     }
 
-    private void attachSwipeToComplete() {
-        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.END) {
-            @Override
-            public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
-                return adapter.canComplete(holder.getBindingAdapterPosition()) ? ItemTouchHelper.END : 0;
-            }
-
-            @Override
-            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder from,
-                    @NonNull RecyclerView.ViewHolder to) {
-                return false;
-            }
-
-            @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
-                int position = holder.getBindingAdapterPosition();
-                if (position == RecyclerView.NO_POSITION) return;
-                Chore chore = adapter.choreAt(position);
-                // Put the card back; the live list moves it once Firestore confirms.
-                adapter.notifyItemChanged(position);
-                Ui.confirmTap(holder.itemView);
-                onComplete(chore);
-            }
-        }).attachToRecyclerView(list);
+    @Override
+    public void onComplete(Chore chore) {
+        // Ticked the circle: if it didn't count, untick it again.
+        if (!completer.complete(chore, addButton)) adapter.notifyDataSetChanged();
     }
 
     @Override
-    public void onComplete(Chore chore) {
-        HouseholdState state = session.current();
-        if (!state.isReady()) return;
-        repository.complete(state.householdId, chore.getChoreId(), state.memberUids())
-                .addOnCompleteListener(requireActivity(), task -> {
-                    if (!isAdded()) return;
-                    if (task.isSuccessful()) {
-                        snack(getString(R.string.chore_completed, Ui.pointsLabel(requireContext(), chore.getPoints())));
-                    } else {
-                        adapter.notifyDataSetChanged();
-                        snack(Errors.message(requireContext(), task.getException()));
-                    }
-                });
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (hidden && completer != null) completer.flush();
+    }
+
+    @Override
+    public void onStop() {
+        if (completer != null) completer.flush();
+        super.onStop();
     }
 
     @Override
@@ -186,11 +160,5 @@ public class ChoresFragment extends Fragment implements ChoreAdapter.Listener {
         if (getChildFragmentManager().findFragmentByTag(AddChoreSheet.TAG) == null) {
             new AddChoreSheet().show(getChildFragmentManager(), AddChoreSheet.TAG);
         }
-    }
-
-    private void snack(String message) {
-        View root = getView();
-        if (root == null) return;
-        Snackbar.make(root, message, Snackbar.LENGTH_SHORT).setAnchorView(addButton).show();
     }
 }

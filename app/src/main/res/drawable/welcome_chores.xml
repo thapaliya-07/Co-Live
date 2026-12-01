@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First-run page 2: a chore list with one ticked off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:fillColor="@color/colive_primary_container"
+        android:pathData="M120,16 A104,104 0 1 1 119.99,16 Z" />
+    <path
+        android:fillColor="@color/colive_card"
+        android:pathData="M79,70 L161,70 A17,17 0 0 1 178,87 L178,87 A17,17 0 0 1 161,104 L79,104 A17,17 0 0 1 62,87 L62,87 A17,17 0 0 1 79,70 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M80,79 A8,8 0 1 1 79.99,79 Z"
+        android:strokeColor="@color/colive_primary"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/colive_hairline"
+        android:pathData="M100,83 L154,83 A4,4 0 0 1 158,87 L158,87 A4,4 0 0 1 154,91 L100,91 A4,4 0 0 1 96,87 L96,87 A4,4 0 0 1 100,83 Z" />
+    <path
+        android:fillColor="@color/colive_primary"
+        android:pathData="M79,114 L161,114 A17,17 0 0 1 178,131 L178,131 A17,17 0 0 1 161,148 L79,148 A17,17 0 0 1 62,131 L62,131 A17,17 0 0 1 79,114 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M73,131 L78,136 L87,126"
+        android:strokeColor="@color/colive_on_primary"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/colive_primary_container"
+        android:pathData="M100,127 L142,127 A4,4 0 0 1 146,131 L146,131 A4,4 0 0 1 142,135 L100,135 A4,4 0 0 1 96,131 L96,131 A4,4 0 0 1 100,127 Z" />
+    <path
+        android:fillColor="@color/colive_card"
+        android:pathData="M79,158 L161,158 A17,17 0 0 1 178,175 L178,175 A17,17 0 0 1 161,192 L79,192 A17,17 0 0 1 62,175 L62,175 A17,17 0 0 1 79,158 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M80,167 A8,8 0 1 1 79.99,167 Z"
+        android:strokeColor="@color/colive_primary"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/colive_hairline"
+        android:pathData="M100,171 L162,171 A4,4 0 0 1 166,175 L166,175 A4,4 0 0 1 162,179 L100,179 A4,4 0 0 1 96,175 L96,175 A4,4 0 0 1 100,171 Z" />
+</vector>
