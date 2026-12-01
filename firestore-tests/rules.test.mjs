@@ -84,9 +84,9 @@ async function houseWithTwo() {
   await assertSucceeds(join(db('bob'), 'bob'));
 }
 
-test('sign-up saves name and phone, only for yourself', async () => {
+test('sign-up saves your name, only for yourself', async () => {
   await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'),
-    { uid: 'alice', displayName: 'Alice Doe', phone: '+1 555 0100', updatedAt: serverTimestamp() }, { merge: true }));
+    { uid: 'alice', displayName: 'Alice Doe', updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(doc(db('mallory'), 'users', 'alice'), { displayName: 'Hacked' }, { merge: true }));
   await assertFails(setDoc(doc(db('alice'), 'users', 'alice'), { householdId: HID, membershipId: 'x' }, { merge: true }));
 });
@@ -101,7 +101,7 @@ function isoYearsAgo(years, days = 0) {
 
 function fullProfile(uid, extra = {}) {
   return {
-    uid, displayName: 'Alice Doe', phone: '+1 555 0100', email: `${uid}@example.com`, dateOfBirth: '2003-05-07',
+    uid, displayName: 'Alice Doe', email: `${uid}@example.com`, dateOfBirth: '2003-05-07',
     guidelinesVersion: 1, guidelinesAcceptedAt: serverTimestamp(), createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(), ...extra,
   };
@@ -113,6 +113,13 @@ test('sign-up saves birth date, email and the guidelines agreement', async () =>
   if (saved.dateOfBirth !== '2003-05-07' || saved.guidelinesVersion !== 1 || !saved.guidelinesAcceptedAt) {
     throw new Error('profile fields were not stored');
   }
+});
+
+test('sign-up needs no phone number; accounts made earlier may still keep one', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'users', 'alice'), fullProfile('alice')));
+  const saved = (await getDoc(doc(db('alice'), 'users', 'alice'))).data();
+  if ('phone' in saved) throw new Error('a phone number was stored');
+  await assertSucceeds(setDoc(doc(db('bob'), 'users', 'bob'), fullProfile('bob', { phone: '+1 555 0100' })));
 });
 
 test('nobody under 13 can sign up, and birth dates must be real dates', async () => {

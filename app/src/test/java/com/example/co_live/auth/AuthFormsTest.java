@@ -1,6 +1,7 @@
 package com.example.co_live.auth;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -16,7 +17,6 @@ public class AuthFormsTest {
         AuthForms.SignUp form = new AuthForms.SignUp();
         form.name = "Alex Rivera";
         form.email = "alex@example.com";
-        form.phone = "+1 555 010 2030";
         form.birthDate = BirthDate.of(2003, 5, 7);
         form.password = "calm-Home-42";
         form.confirmPassword = "calm-Home-42";
@@ -32,7 +32,7 @@ public class AuthFormsTest {
     @Test
     public void everyMissingFieldIsFlaggedInScreenOrder() {
         Map<AuthForms.Field, AuthForms.Problem> problems = AuthForms.check(new AuthForms.SignUp(), TODAY);
-        assertEquals(Arrays.asList(AuthForms.Field.NAME, AuthForms.Field.EMAIL, AuthForms.Field.PHONE,
+        assertEquals(Arrays.asList(AuthForms.Field.NAME, AuthForms.Field.EMAIL,
                 AuthForms.Field.BIRTH_DATE, AuthForms.Field.PASSWORD, AuthForms.Field.CONFIRM_PASSWORD,
                 AuthForms.Field.TERMS),
                 new ArrayList<>(problems.keySet()));
@@ -41,15 +41,16 @@ public class AuthFormsTest {
     }
 
     @Test
-    public void namesAndPhonesMatchTheDatabaseLimits() {
+    public void namesMatchTheDatabaseLimit() {
         AuthForms.SignUp form = good();
         form.name = new String(new char[61]).replace('\0', 'a');
-        form.phone = "call me";
-        Map<AuthForms.Field, AuthForms.Problem> problems = AuthForms.check(form, TODAY);
-        assertEquals(AuthForms.Problem.TOO_LONG, problems.get(AuthForms.Field.NAME));
-        assertEquals(AuthForms.Problem.INVALID_PHONE, problems.get(AuthForms.Field.PHONE));
-        form.phone = "+1 (555) 010-2030 ext 12345678";
-        assertEquals(AuthForms.Problem.INVALID_PHONE, AuthForms.check(form, TODAY).get(AuthForms.Field.PHONE));
+        assertEquals(AuthForms.Problem.TOO_LONG, AuthForms.check(form, TODAY).get(AuthForms.Field.NAME));
+    }
+
+    @Test
+    public void signUpNeverAsksForAPhoneNumber() {
+        for (AuthForms.Field field : AuthForms.Field.values()) assertNotEquals("PHONE", field.name());
+        for (AuthForms.Problem problem : AuthForms.Problem.values()) assertNotEquals("INVALID_PHONE", problem.name());
     }
 
     @Test

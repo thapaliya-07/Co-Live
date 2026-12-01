@@ -15,11 +15,12 @@ public class ProfileFieldsTest {
 
     @Test
     public void signUpSavesEverythingTheRulesAllowAndNothingElse() {
-        Map<String, Object> profile = ProfileFields.signUp("uid1", " Alex ", "+1 555", "Alex@Example.com",
+        Map<String, Object> profile = ProfileFields.signUp("uid1", " Alex ", "Alex@Example.com",
                 BirthDate.of(2003, 5, 7), NOW);
-        assertEquals(new HashSet<>(Arrays.asList("uid", "displayName", "phone", "email", "dateOfBirth",
+        assertEquals(new HashSet<>(Arrays.asList("uid", "displayName", "email", "dateOfBirth",
                 "guidelinesVersion", "guidelinesAcceptedAt", "createdAt", "updatedAt")), profile.keySet());
         assertTrue(ProfileFields.ALLOWED.containsAll(profile.keySet()));
+        assertFalse(profile.containsKey("phone"));
         assertEquals("Alex", profile.get("displayName"));
         assertEquals("alex@example.com", profile.get("email"));
         assertEquals("2003-05-07", profile.get("dateOfBirth"));
