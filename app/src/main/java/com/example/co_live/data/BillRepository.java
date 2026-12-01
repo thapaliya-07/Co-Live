@@ -218,6 +218,8 @@ public class BillRepository {
             if (share == null) throw error("Bill not found.", FirebaseFirestoreException.Code.NOT_FOUND);
 
             Map<String, Object> changes = new HashMap<>();
+            // Names the one payer this write settles, so the rules can freeze every other share.
+            changes.put("resolvedPayer", payer);
             changes.put("shares." + payer + ".pendingCents", Math.max(0, cents(share, "pendingCents") - amount));
             if (confirm) {
                 long paid = cents(share, "paidCents") + amount;

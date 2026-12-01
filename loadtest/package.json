@@ -1,0 +1,15 @@
+{
+  "name": "co-live-load-test",
+  "private": true,
+  "type": "module",
+  "description": "Simulates many roommates using Co-Live at once against the local Firebase emulators.",
+  "scripts": {
+    "test": "node --test check.test.mjs",
+    "load": "cd .. && firebase emulators:exec --only auth,firestore --project demo-co-live \"node loadtest/simulate.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "^10.14.1",
+    "firebase-admin": "^12.7.0",
+    "firebase-tools": "^13.35.1"
+  }
+}
