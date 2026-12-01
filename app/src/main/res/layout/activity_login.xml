@@ -66,6 +66,14 @@
                 android:saveEnabled="false"
                 android:importantForAutofill="no" />
         </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/forgotPasswordButton"
+            style="@style/Widget.CoLive.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:minHeight="48dp"
+            android:text="@string/forgot_password" />
         <TextView
             android:id="@+id/authError"
             android:layout_width="match_parent"
