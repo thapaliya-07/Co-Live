@@ -268,15 +268,11 @@ service cloud.firestore {
             && assignmentOk(hid, request.resource.data);
 
         allow update: if isMember(hid) && resource.data.status != 'done' && (
-            // Complete: only the assignee (or anyone, if nobody is assigned or they left),
-            // and the points are credited in the same transaction.
+            // Any current member can complete a chore and receive its points in the same transaction.
             (request.resource.data.status == 'done'
                 && changedOnly(['status', 'completedBy', 'completedAt'])
                 && request.resource.data.completedBy == me()
                 && request.resource.data.completedAt == request.time
-                && (resource.data.get('assignedTo', null) == null
-                    || resource.data.assignedTo == me()
-                    || !exists(memberPath(hid, resource.data.assignedTo)))
                 && getAfter(memberPath(hid, me())).data.get('lastChoreId', null) == cid)
             // Take, hand over or edit an open chore.
             || (changedOnly(['assignedTo', 'status', 'title', 'description', 'dueDate', 'frequency', 'points'])
